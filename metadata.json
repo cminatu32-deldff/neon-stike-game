@@ -1,0 +1,6 @@
+{
+  "name": "NEON STRIKE GO",
+  "description": "Mobile-first AR Laser Tag & GPS Loot-Hunt party game with 3D procedural weapons, live radar map, real-time multiplayer rooms, and Web Audio sci-fi SFX.",
+  "requestFramePermissions": ["camera", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

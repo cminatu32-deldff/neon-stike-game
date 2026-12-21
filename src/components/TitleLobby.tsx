@@ -1,0 +1,538 @@
+import { useState } from 'react';
+import { Check, Copy, LogOut, Play, Shield, Sliders, Users, Zap } from 'lucide-react';
+import type { RoomSettings, RoomSnapshot, TeamId, WeaponId } from '../types/game';
+import { WEAPON_ORDER, WEAPONS } from '../types/game';
+
+interface TitleLobbyProps {
+  screen: 'title' | 'lobby';
+  room: RoomSnapshot | null;
+  youId: string;
+  nickname: string;
+  preferredTeam: TeamId;
+  activeWeapon: WeaponId;
+  errorMsg: string | null;
+  connected: boolean;
+  onNicknameChange: (name: string) => void;
+  onPreferredTeamChange: (team: TeamId) => void;
+  onSelectWeapon: (w: WeaponId) => void;
+  onOpenSettings: () => void;
+  onCreateRoom: (settings: RoomSettings) => void;
+  onJoinRoom: (code: string) => void;
+  onQuickSolo: () => void;
+  onUpdateSettings: (partial: Partial<RoomSettings>) => void;
+  onSwitchTeam: (team: TeamId) => void;
+  onStartMatch: () => void;
+  onLeaveRoom: () => void;
+  onClearError: () => void;
+}
+
+const DEFAULT_SETTINGS: RoomSettings = {
+  mode: 'tdm',
+  durationSec: 180,
+  respawnSec: 5,
+  arenaRadius: 100,
+};
+
+function BrandLockup() {
+  return (
+    <div className="flex flex-col items-center select-none">
+      <svg
+        viewBox="0 0 360 92"
+        className="w-[290px] sm:w-[340px] h-auto drop-shadow-[0_0_24px_rgba(34,211,238,0.45)]"
+        aria-label="NEON STRIKE GO"
+      >
+        <defs>
+          <linearGradient id="nsgGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#22d3ee" />
+            <stop offset="52%" stopColor="#f8fafc" />
+            <stop offset="100%" stopColor="#f43f5e" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M18 46 L42 18 H318 L342 46 L318 74 H42 Z"
+          fill="rgba(6,12,28,0.68)"
+          stroke="rgba(34,211,238,0.55)"
+          strokeWidth="2"
+        />
+        <line x1="28" y1="46" x2="54" y2="46" stroke="#22d3ee" strokeWidth="2.5" />
+        <line x1="306" y1="46" x2="332" y2="46" stroke="#f43f5e" strokeWidth="2.5" />
+        <text
+          x="180"
+          y="49"
+          textAnchor="middle"
+          fontFamily="'Chakra Petch', sans-serif"
+          fontWeight="700"
+          fontSize="35"
+          letterSpacing="3"
+          fill="url(#nsgGrad)"
+        >
+          NEON STRIKE
+        </text>
+        <text
+          x="180"
+          y="68"
+          textAnchor="middle"
+          fontFamily="'JetBrains Mono', monospace"
+          fontWeight="700"
+          fontSize="12"
+          letterSpacing="8"
+          fill="#22d3ee"
+        >
+          GO · AR TAG
+        </text>
+      </svg>
+    </div>
+  );
+}
+
+export function TitleLobby({
+  screen,
+  room,
+  youId,
+  nickname,
+  preferredTeam,
+  activeWeapon,
+  errorMsg,
+  connected,
+  onNicknameChange,
+  onPreferredTeamChange,
+  onSelectWeapon,
+  onOpenSettings,
+  onCreateRoom,
+  onJoinRoom,
+  onQuickSolo,
+  onUpdateSettings,
+  onSwitchTeam,
+  onStartMatch,
+  onLeaveRoom,
+  onClearError,
+}: TitleLobbyProps) {
+  const [modalMode, setModalMode] = useState<'none' | 'create' | 'join'>('none');
+  const [joinCode, setJoinCode] = useState('');
+  const [settingsDraft, setSettingsDraft] = useState<RoomSettings>(DEFAULT_SETTINGS);
+  const [copied, setCopied] = useState(false);
+
+  const me = room?.players.find((p) => p.id === youId);
+  const isHost = Boolean(me?.isHost);
+
+  const handleCopyCode = () => {
+    if (!room) return;
+    navigator.clipboard?.writeText(room.code).catch(() => {});
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1600);
+  };
+
+  if (screen === 'lobby' && room) {
+    const redTeam = room.players.filter((p) => p.team === 'red');
+    const blueTeam = room.players.filter((p) => p.team === 'blue');
+
+    return (
+      <div className="fixed inset-0 z-20 flex flex-col bg-[#050814]/92 overflow-y-auto pt-safe pb-safe px-4">
+        <div className="max-w-md w-full mx-auto flex flex-col gap-4 py-3">
+          {/* Room code header */}
+          <div className="flex items-center justify-between gap-3">
+            <button
+              onClick={onLeaveRoom}
+              className="min-h-[44px] px-3 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 text-xs font-semibold flex items-center gap-1.5"
+            >
+              <LogOut className="w-4 h-4" />
+              Leave
+            </button>
+
+            <button
+              onClick={handleCopyCode}
+              className="min-h-[44px] px-4 rounded-xl bg-slate-900 border border-cyan-400/50 flex items-center gap-2.5 active:scale-95 transition-transform"
+            >
+              <span className="text-[11px] text-slate-400 font-mono-tech">ROOM</span>
+              <span className="font-display text-2xl font-bold tracking-[0.2em] text-cyan-300 tabular-nums">
+                {room.code}
+              </span>
+              {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4 text-slate-400" />}
+            </button>
+          </div>
+
+          {/* Team switcher (for TDM) */}
+          {room.settings.mode === 'tdm' && (
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={() => onSwitchTeam('red')}
+                className={`min-h-[46px] rounded-xl font-display font-bold tracking-wider text-sm border transition-colors ${
+                  me?.team === 'red'
+                    ? 'bg-rose-500/25 border-rose-400 text-rose-200'
+                    : 'bg-slate-900/80 border-slate-800 text-slate-400'
+                }`}
+              >
+                RED TEAM ({redTeam.length})
+              </button>
+              <button
+                onClick={() => onSwitchTeam('blue')}
+                className={`min-h-[46px] rounded-xl font-display font-bold tracking-wider text-sm border transition-colors ${
+                  me?.team === 'blue'
+                    ? 'bg-sky-500/25 border-sky-400 text-sky-200'
+                    : 'bg-slate-900/80 border-slate-800 text-slate-400'
+                }`}
+              >
+                BLUE TEAM ({blueTeam.length})
+              </button>
+            </div>
+          )}
+
+          {/* Player roster */}
+          <div className="rounded-2xl bg-slate-950/90 border border-slate-800 p-4">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="font-display text-sm font-bold tracking-wider text-slate-200 flex items-center gap-2">
+                <Users className="w-4 h-4 text-cyan-400" />
+                Players ({room.players.length}/16)
+              </h2>
+              <span className="text-xs font-mono-tech text-slate-400">
+                {room.settings.mode === 'tdm' ? 'Team Deathmatch' : 'Free-For-All'}
+              </span>
+            </div>
+            <div className="space-y-2 max-h-[190px] overflow-y-auto no-scrollbar">
+              {room.players.map((p) => {
+                const badgeColor =
+                  p.team === 'red'
+                    ? 'text-rose-400'
+                    : p.team === 'blue'
+                      ? 'text-sky-400'
+                      : 'text-amber-300';
+                return (
+                  <div
+                    key={p.id}
+                    className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-slate-900/80 border border-slate-800/80"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{
+                          backgroundColor:
+                            p.team === 'red' ? '#f43f5e' : p.team === 'blue' ? '#38bdf8' : '#fbbf24',
+                        }}
+                      />
+                      <span className="font-semibold text-sm text-slate-100 truncate">
+                        {p.name}
+                        {p.id === youId ? ' (You)' : ''}
+                      </span>
+                    </div>
+                    <span className={`text-[11px] font-mono-tech font-bold uppercase shrink-0 ${badgeColor}`}>
+                      {p.isHost ? 'Host' : p.team}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Match settings */}
+          <div className="rounded-2xl bg-slate-950/90 border border-slate-800 p-4 space-y-3">
+            <div className="font-display text-sm font-bold tracking-wider text-slate-200 flex items-center gap-2">
+              <Shield className="w-4 h-4 text-cyan-400" />
+              Match Settings
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="text-[11px] text-slate-400 font-mono-tech">Game Mode</div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {(['tdm', 'ffa'] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    disabled={!isHost}
+                    onClick={() => onUpdateSettings({ mode })}
+                    className={`min-h-[40px] rounded-lg text-xs font-semibold border transition-colors ${
+                      room.settings.mode === mode
+                        ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
+                        : 'bg-slate-900 border-slate-800 text-slate-400'
+                    } ${!isHost ? 'opacity-70' : ''}`}
+                  >
+                    {mode === 'tdm' ? 'Team Deathmatch' : 'Free-For-All'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              <div>
+                <div className="text-[11px] text-slate-400 font-mono-tech mb-1">Duration</div>
+                <div className="flex gap-1">
+                  {([180, 300, 600] as const).map((dur) => (
+                    <button
+                      key={dur}
+                      disabled={!isHost}
+                      onClick={() => onUpdateSettings({ durationSec: dur })}
+                      className={`flex-1 min-h-[38px] rounded-md text-[11px] font-mono-tech font-bold border ${
+                        room.settings.durationSec === dur
+                          ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
+                          : 'bg-slate-900 border-slate-800 text-slate-400'
+                      }`}
+                    >
+                      {dur / 60}m
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <div className="text-[11px] text-slate-400 font-mono-tech mb-1">Respawn</div>
+                <div className="flex gap-1">
+                  {([5, 8, 12] as const).map((sec) => (
+                    <button
+                      key={sec}
+                      disabled={!isHost}
+                      onClick={() => onUpdateSettings({ respawnSec: sec })}
+                      className={`flex-1 min-h-[38px] rounded-md text-[11px] font-mono-tech font-bold border ${
+                        room.settings.respawnSec === sec
+                          ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
+                          : 'bg-slate-900 border-slate-800 text-slate-400'
+                      }`}
+                    >
+                      {sec}s
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <div className="text-[11px] text-slate-400 font-mono-tech mb-1">Radius</div>
+                <div className="flex gap-1">
+                  {([50, 100, 250] as const).map((rad) => (
+                    <button
+                      key={rad}
+                      disabled={!isHost}
+                      onClick={() => onUpdateSettings({ arenaRadius: rad })}
+                      className={`flex-1 min-h-[38px] rounded-md text-[11px] font-mono-tech font-bold border ${
+                        room.settings.arenaRadius === rad
+                          ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
+                          : 'bg-slate-900 border-slate-800 text-slate-400'
+                      }`}
+                    >
+                      {rad}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Start button */}
+          <div className="mt-auto pt-2">
+            {isHost ? (
+              <button
+                onClick={onStartMatch}
+                className="w-full min-h-[54px] rounded-xl bg-gradient-to-r from-cyan-400 to-sky-500 text-slate-950 font-display font-bold text-lg tracking-wider flex items-center justify-center gap-2 shadow-[0_0_24px_rgba(34,211,238,0.4)] active:scale-[0.98] transition-transform"
+              >
+                <Play className="w-5 h-5 fill-current" />
+                START MATCH
+              </button>
+            ) : (
+              <div className="w-full min-h-[54px] rounded-xl bg-slate-900 border border-slate-700 text-slate-300 font-display font-semibold text-sm tracking-wider flex items-center justify-center">
+                Waiting for Host to start...
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Title Screen over live 3D rotating weapon showcase
+  return (
+    <div className="fixed inset-0 z-20 flex flex-col justify-between pt-safe pb-safe px-5 pointer-events-none">
+      {/* Top title lockup + settings icon */}
+      <div className="pt-3 sm:pt-7 flex flex-col items-center relative">
+        <button
+          onClick={onOpenSettings}
+          aria-label="Open Settings"
+          className="absolute right-0 top-3 min-h-[44px] min-w-[44px] rounded-xl bg-slate-950/80 border border-slate-700/80 text-cyan-300 flex items-center justify-center pointer-events-auto active:scale-95 transition-transform"
+        >
+          <Sliders className="w-5 h-5" />
+        </button>
+        <BrandLockup />
+      </div>
+
+      {/* Bottom calm control sheet */}
+      <div className="max-w-sm w-full mx-auto flex flex-col gap-2.5 pb-2 pointer-events-auto">
+        {/* Interactive 3D Weapon Armory Preview Selector */}
+        <div className="flex flex-col gap-1.5 pb-1">
+          <div className="flex items-center justify-between text-[11px] font-mono-tech px-0.5">
+            <span className="font-bold tracking-wider" style={{ color: WEAPONS[activeWeapon].color }}>
+              {WEAPONS[activeWeapon].name}
+            </span>
+            <span className="text-slate-400">
+              {WEAPONS[activeWeapon].damage * WEAPONS[activeWeapon].pellets} DMG · {WEAPONS[activeWeapon].clipSize} MAG
+            </span>
+          </div>
+          <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+            {WEAPON_ORDER.map((wid) => {
+              const w = WEAPONS[wid];
+              const active = activeWeapon === wid;
+              return (
+                <button
+                  key={wid}
+                  onClick={() => onSelectWeapon(wid)}
+                  className={`px-2.5 min-h-[36px] rounded-lg text-[10px] font-display font-bold tracking-wider whitespace-nowrap shrink-0 border transition-colors ${
+                    active ? 'bg-slate-900 text-white' : 'bg-slate-950/75 border-slate-800 text-slate-400'
+                  }`}
+                  style={active ? { borderColor: w.color, color: w.color } : undefined}
+                >
+                  {w.shortName}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {errorMsg && (
+          <div className="px-3.5 py-2.5 rounded-xl bg-rose-950/90 border border-rose-500/70 text-rose-200 text-xs flex items-center justify-between gap-2">
+            <span>{errorMsg}</span>
+            <button onClick={onClearError} className="font-bold text-rose-300">
+              OK
+            </button>
+          </div>
+        )}
+
+        <button
+          onClick={onQuickSolo}
+          disabled={!connected}
+          className="w-full min-h-[54px] rounded-xl bg-gradient-to-r from-cyan-400 to-sky-500 text-slate-950 font-display font-bold text-lg tracking-wider flex items-center justify-center gap-2 shadow-[0_0_28px_rgba(34,211,238,0.42)] active:scale-[0.98] transition-transform disabled:opacity-50"
+        >
+          <Zap className="w-5 h-5 fill-current" />
+          QUICK PLAY
+        </button>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            onClick={() => setModalMode('create')}
+            disabled={!connected}
+            className="min-h-[48px] rounded-xl bg-slate-950/85 border border-cyan-400/50 text-cyan-200 font-display font-bold text-sm tracking-wider active:scale-[0.98] transition-transform disabled:opacity-50"
+          >
+            CREATE ROOM
+          </button>
+          <button
+            onClick={() => setModalMode('join')}
+            disabled={!connected}
+            className="min-h-[48px] rounded-xl bg-slate-950/85 border border-slate-600/80 text-slate-100 font-display font-bold text-sm tracking-wider active:scale-[0.98] transition-transform disabled:opacity-50"
+          >
+            JOIN CODE
+          </button>
+        </div>
+
+        <div className="text-center text-[11px] text-slate-400 font-mono-tech tracking-wide pt-0.5">
+          6 Real 3D Guns · GPS Loot · Custom Sensitivity
+        </div>
+      </div>
+
+      {/* Create / Join modal */}
+      {modalMode !== 'none' && (
+        <div className="fixed inset-0 z-40 bg-black/75 flex items-center justify-center p-4 pointer-events-auto">
+          <div className="w-full max-w-sm rounded-2xl bg-[#091022] border border-cyan-500/40 p-5 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-xl font-bold tracking-wider text-cyan-300">
+                {modalMode === 'create' ? 'Create Party Room' : 'Join Party Room'}
+              </h2>
+              <button
+                onClick={() => setModalMode('none')}
+                className="min-h-[36px] min-w-[36px] rounded-lg bg-slate-900 text-slate-400 hover:text-white text-sm font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-mono-tech text-slate-400 block">Your Nickname</label>
+              <input
+                type="text"
+                maxLength={14}
+                value={nickname}
+                onChange={(e) => onNicknameChange(e.target.value)}
+                placeholder="Enter callsign"
+                className="w-full min-h-[46px] px-3.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-sm font-semibold focus:outline-none focus:border-cyan-400"
+              />
+            </div>
+
+            {modalMode === 'join' && (
+              <div className="space-y-1.5">
+                <label className="text-xs font-mono-tech text-slate-400 block">4-Letter Room Code</label>
+                <input
+                  type="text"
+                  maxLength={4}
+                  value={joinCode}
+                  onChange={(e) => setJoinCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))}
+                  placeholder="ABCD"
+                  className="w-full min-h-[52px] px-4 rounded-xl bg-slate-950 border border-cyan-500/50 text-cyan-300 font-display text-2xl font-bold tracking-[0.35em] text-center uppercase focus:outline-none focus:border-cyan-300"
+                />
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-mono-tech text-slate-400 block">Team</label>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(['red', 'blue', 'ffa'] as const).map((t) => (
+                  <button
+                    key={t}
+                    onClick={() => onPreferredTeamChange(t)}
+                    className={`min-h-[42px] rounded-lg text-xs font-display font-bold uppercase border ${
+                      preferredTeam === t
+                        ? t === 'red'
+                          ? 'bg-rose-500/25 border-rose-400 text-rose-200'
+                          : t === 'blue'
+                            ? 'bg-sky-500/25 border-sky-400 text-sky-200'
+                            : 'bg-amber-500/25 border-amber-400 text-amber-200'
+                        : 'bg-slate-900 border-slate-800 text-slate-400'
+                    }`}
+                  >
+                    {t === 'ffa' ? 'FFA' : t}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {modalMode === 'create' && (
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-[11px] font-mono-tech text-slate-400 block mb-1">Mode</label>
+                  <button
+                    onClick={() =>
+                      setSettingsDraft((s) => ({ ...s, mode: s.mode === 'tdm' ? 'ffa' : 'tdm' }))
+                    }
+                    className="w-full min-h-[40px] rounded-lg bg-slate-900 border border-slate-700 text-xs font-semibold text-cyan-200"
+                  >
+                    {settingsDraft.mode === 'tdm' ? 'Team DM' : 'Free-For-All'}
+                  </button>
+                </div>
+                <div>
+                  <label className="text-[11px] font-mono-tech text-slate-400 block mb-1">Duration</label>
+                  <button
+                    onClick={() =>
+                      setSettingsDraft((s) => ({
+                        ...s,
+                        durationSec: s.durationSec === 180 ? 300 : s.durationSec === 300 ? 600 : 180,
+                      }))
+                    }
+                    className="w-full min-h-[40px] rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono-tech font-bold text-slate-200"
+                  >
+                    {settingsDraft.durationSec / 60} mins
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <button
+              onClick={() => {
+                if (modalMode === 'create') {
+                  onCreateRoom(settingsDraft);
+                } else if (joinCode.length === 4) {
+                  onJoinRoom(joinCode);
+                }
+                setModalMode('none');
+              }}
+              disabled={modalMode === 'join' && joinCode.length !== 4}
+              className="w-full min-h-[50px] rounded-xl bg-cyan-400 text-slate-950 font-display font-bold text-base tracking-wider active:scale-[0.98] transition-transform disabled:opacity-40"
+            >
+              {modalMode === 'create' ? 'LAUNCH LOBBY' : 'JOIN ARENA'}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
