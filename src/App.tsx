@@ -2,10 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ARViewport, type ARViewportHandle } from './components/ARViewport';
 import { CombatHUD } from './components/CombatHUD';
 import { HudEditor } from './components/HudEditor';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { PostMatch } from './components/PostMatch';
 import { SettingsDrawer } from './components/SettingsDrawer';
 import { TacticalMap } from './components/TacticalMap';
-import { TitleLobby } from './components/TitleLobby';
+import { TitleLobby, type CareerStats } from './components/TitleLobby';
 import { audio } from './lib/audio';
 import {
   angleDiffDegrees,
@@ -63,6 +64,18 @@ function loadSettings(): GameSettings {
   }
 }
 
+const DEFAULT_CAREER: CareerStats = { matches: 0, kills: 0, bestStreak: 0, loot: 0 };
+
+function loadCareerStats(): CareerStats {
+  try {
+    const raw = localStorage.getItem('nsg_career_v1');
+    if (!raw) return DEFAULT_CAREER;
+    return { ...DEFAULT_CAREER, ...(JSON.parse(raw) as Partial<CareerStats>) };
+  } catch {
+    return DEFAULT_CAREER;
+  }
+}
+
 export default function App() {
   const arRef = useRef<ARViewportHandle | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
@@ -99,6 +112,7 @@ export default function App() {
     }
   });
   const [settings, setSettings] = useState<GameSettings>(loadSettings);
+  const [careerStats, setCareerStats] = useState<CareerStats>(loadCareerStats);
   const [showSettings, setShowSettings] = useState(false);
   const [showHudEditor, setShowHudEditor] = useState(false);
 
@@ -294,7 +308,7 @@ export default function App() {
             showToast('CHOOSE DROP POINT!', '#22d3ee');
             break;
 
-          case 'match:ended':
+          case 'match:ended': {
             setRoom(msg.room);
             setShowMap(false);
             setPendingDeploy(false);
@@ -302,7 +316,25 @@ export default function App() {
             setIsAds(false);
             audio.setLowHpHeartbeat(false);
             audio.playVictory();
+            const myFinal = msg.room.players.find((p) => p.id === youIdRef.current);
+            if (myFinal) {
+              setCareerStats((prev) => {
+                const next: CareerStats = {
+                  matches: prev.matches + 1,
+                  kills: prev.kills + myFinal.kills,
+                  bestStreak: Math.max(prev.bestStreak, myFinal.bestStreak),
+                  loot: prev.loot + myFinal.lootCollected,
+                };
+                try {
+                  localStorage.setItem('nsg_career_v1', JSON.stringify(next));
+                } catch {
+                  // ignore
+                }
+                return next;
+              });
+            }
             break;
+          }
 
           case 'loot:collected': {
             const meta = LOOT_META[msg.lootType];
@@ -1050,6 +1082,7 @@ export default function App() {
           nickname={nickname}
           preferredTeam={preferredTeam}
           activeWeapon={activeWeapon}
+          careerStats={careerStats}
           errorMsg={errorMsg}
           connected={connected}
           onNicknameChange={setNickname}
@@ -1207,6 +1240,8 @@ export default function App() {
           onClose={() => setShowHudEditor(false)}
         />
       )}
+
+      <OfflineIndicator />
     </div>
   );
 }

@@ -1,0 +1,67 @@
+name: Release Download Package
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version tag (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Publish GitHub Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci || npm install
+
+      - name: Typecheck
+        run: npm run lint
+
+      - name: Build production app
+        run: npm run build
+
+      - name: Determine release tag
+        id: tag
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "name=${{ github.event.inputs.version }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create ready-to-run download archive
+        run: |
+          TAG="${{ steps.tag.outputs.name }}"
+          PKG="neon-strike-go-${TAG}"
+          mkdir -p "$PKG"
+          cp -r dist package.json server.ts README.md "$PKG/"
+          if [ -f package-lock.json ]; then cp package-lock.json "$PKG/"; fi
+          zip -r "${PKG}.zip" "$PKG"
+          echo "zip=${PKG}.zip" >> "$GITHUB_OUTPUT"
+        id: pack
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.name }}
+          name: "NEON STRIKE GO ${{ steps.tag.outputs.name }}"
+          generate_release_notes: true
+          files: ${{ steps.pack.outputs.zip }}

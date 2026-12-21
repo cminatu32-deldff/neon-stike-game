@@ -1,0 +1,48 @@
+name: CI Build & Artifact
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Typecheck & Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci || npm install
+
+      - name: Typecheck
+        run: npm run lint
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Package downloadable web build
+        run: |
+          mkdir -p release-bundle
+          cp -r dist package.json package-lock.json server.ts src/types release-bundle/ 2>/dev/null || cp -r dist package.json server.ts release-bundle/
+          cd release-bundle && zip -r ../neon-strike-go-build.zip .
+
+      - name: Upload downloadable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: neon-strike-go-build
+          path: neon-strike-go-build.zip
+          retention-days: 30

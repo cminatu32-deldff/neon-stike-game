@@ -1,7 +1,15 @@
 import { useState } from 'react';
-import { Check, Copy, LogOut, Play, Shield, Sliders, Users, Zap } from 'lucide-react';
+import { BookOpen, Check, Copy, LogOut, Play, Shield, Sliders, Trophy, Users, X, Zap } from 'lucide-react';
 import type { RoomSettings, RoomSnapshot, TeamId, WeaponId } from '../types/game';
 import { WEAPON_ORDER, WEAPONS } from '../types/game';
+import { PWAInstallButton } from './PWAInstallButton';
+
+export interface CareerStats {
+  matches: number;
+  kills: number;
+  bestStreak: number;
+  loot: number;
+}
 
 interface TitleLobbyProps {
   screen: 'title' | 'lobby';
@@ -10,6 +18,7 @@ interface TitleLobbyProps {
   nickname: string;
   preferredTeam: TeamId;
   activeWeapon: WeaponId;
+  careerStats: CareerStats;
   errorMsg: string | null;
   connected: boolean;
   onNicknameChange: (name: string) => void;
@@ -92,6 +101,7 @@ export function TitleLobby({
   nickname,
   preferredTeam,
   activeWeapon,
+  careerStats,
   errorMsg,
   connected,
   onNicknameChange,
@@ -107,7 +117,7 @@ export function TitleLobby({
   onLeaveRoom,
   onClearError,
 }: TitleLobbyProps) {
-  const [modalMode, setModalMode] = useState<'none' | 'create' | 'join'>('none');
+  const [modalMode, setModalMode] = useState<'none' | 'create' | 'join' | 'guide'>('none');
   const [joinCode, setJoinCode] = useState('');
   const [settingsDraft, setSettingsDraft] = useState<RoomSettings>(DEFAULT_SETTINGS);
   const [copied, setCopied] = useState(false);
@@ -337,16 +347,36 @@ export function TitleLobby({
   // Title Screen over live 3D rotating weapon showcase
   return (
     <div className="fixed inset-0 z-20 flex flex-col justify-between pt-safe pb-safe px-5 pointer-events-none">
-      {/* Top title lockup + settings icon */}
-      <div className="pt-3 sm:pt-7 flex flex-col items-center relative">
+      {/* Top title lockup + quick action buttons */}
+      <div className="pt-3 sm:pt-7 flex flex-col items-center relative gap-2">
+        <button
+          onClick={() => setModalMode('guide')}
+          aria-label="Field Guide"
+          className="absolute left-0 top-3 min-h-[42px] min-w-[42px] rounded-xl bg-slate-950/80 border border-slate-700/80 text-slate-200 flex items-center justify-center pointer-events-auto active:scale-95 transition-transform"
+        >
+          <BookOpen className="w-4 h-4" />
+        </button>
         <button
           onClick={onOpenSettings}
           aria-label="Open Settings"
-          className="absolute right-0 top-3 min-h-[44px] min-w-[44px] rounded-xl bg-slate-950/80 border border-slate-700/80 text-cyan-300 flex items-center justify-center pointer-events-auto active:scale-95 transition-transform"
+          className="absolute right-0 top-3 min-h-[42px] min-w-[42px] rounded-xl bg-slate-950/80 border border-slate-700/80 text-cyan-300 flex items-center justify-center pointer-events-auto active:scale-95 transition-transform"
         >
           <Sliders className="w-5 h-5" />
         </button>
         <BrandLockup />
+        <div className="flex items-center gap-2 pointer-events-auto">
+          <PWAInstallButton compact />
+          {careerStats.matches > 0 && (
+            <div className="px-2.5 py-1 rounded-xl bg-slate-950/78 border border-slate-800/90 text-[10px] font-mono-tech text-slate-300 flex items-center gap-2">
+              <Trophy className="w-3 h-3 text-amber-400" />
+              <span>{careerStats.kills}K</span>
+              <span className="text-slate-600">·</span>
+              <span>{careerStats.bestStreak} STRK</span>
+              <span className="text-slate-600">·</span>
+              <span>{careerStats.matches} GP</span>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Bottom calm control sheet */}
@@ -421,8 +451,55 @@ export function TitleLobby({
         </div>
       </div>
 
+      {/* Field Guide Modal */}
+      {modalMode === 'guide' && (
+        <div className="fixed inset-0 z-40 bg-black/80 flex items-center justify-center p-4 pointer-events-auto">
+          <div className="w-full max-w-sm max-h-[82vh] overflow-y-auto rounded-2xl bg-[#091022] border border-cyan-500/40 p-5 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-lg font-bold tracking-wider text-cyan-300">
+                Quick Field Guide
+              </h2>
+              <button
+                onClick={() => setModalMode('none')}
+                className="w-8 h-8 rounded-lg bg-slate-900 text-slate-300 flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-2.5 text-xs text-slate-300 leading-relaxed">
+              <div>
+                <div className="font-display font-bold text-white text-sm">1. Walk & Turn With Your Phone</div>
+                <p>Live GPS tracks your real location and compass heading. Turn physically to aim at friends and loot drops.</p>
+              </div>
+              <div>
+                <div className="font-display font-bold text-white text-sm">2. Pick Your Starting Sector</div>
+                <p>Every match starts on the Tactical Map. Tap inside the circle to drop with your <strong>MX-9 Pistol</strong>.</p>
+              </div>
+              <div>
+                <div className="font-display font-bold text-white text-sm">3. Loot 5 Arena Sectors</div>
+                <p>
+                  <span className="text-cyan-300">Core Hub</span> (MK-18), <span className="text-sky-300">North Plaza</span> (Lancer Sniper),{' '}
+                  <span className="text-orange-300">East Overpass</span> (Breacher-12), <span className="text-emerald-300">South Dock</span> (Hydra-6),{' '}
+                  <span className="text-violet-300">West Tower</span> (Viper-45).
+                </p>
+              </div>
+              <div>
+                <div className="font-display font-bold text-white text-sm">4. Customize Scopes & HUD</div>
+                <p>Tap Settings to pick Fire button designs, scope sensitivity, hit sound style, or drag buttons in the HUD Editor.</p>
+              </div>
+            </div>
+            <button
+              onClick={() => setModalMode('none')}
+              className="w-full min-h-[44px] rounded-xl bg-cyan-400 text-slate-950 font-display font-bold text-xs tracking-wider"
+            >
+              READY TO DROP
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Create / Join modal */}
-      {modalMode !== 'none' && (
+      {(modalMode === 'create' || modalMode === 'join') && (
         <div className="fixed inset-0 z-40 bg-black/75 flex items-center justify-center p-4 pointer-events-auto">
           <div className="w-full max-w-sm rounded-2xl bg-[#091022] border border-cyan-500/40 p-5 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
