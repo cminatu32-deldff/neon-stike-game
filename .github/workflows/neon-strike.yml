@@ -1,13 +1,14 @@
-
 name: NEON STRIKE GO - Full Application CI
 
 on:
   push:
     branches:
       - main
+      - master
   pull_request:
     branches:
       - main
+      - master
   workflow_dispatch:
 
 permissions:
@@ -38,7 +39,14 @@ jobs:
           bun-version: latest
 
       - name: Install all dependencies
-        run: bun install --frozen-lockfile || bun install
+        run: |
+          if [ -f bun.lock ] || [ -f bun.lockb ]; then
+            bun install --frozen-lockfile || bun install
+          elif [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
 
       - name: TypeScript verification
         run: bun run lint
@@ -46,27 +54,40 @@ jobs:
       - name: Build complete React and Three.js application
         run: bun run build
 
-      - name: Verify essential application files
+      - name: Verify essential game, HTML, and PWA files
         run: |
-          test -f dist/index.html
-          test -f dist/icon.svg
-          test -f dist/pwa-192x192.png
-          test -f dist/pwa-512x512.png
-          test -f server.ts
-          test -f src/App.tsx
-          test -f src/components/ARViewport.tsx
-          test -f src/components/CombatHUD.tsx
-          test -f src/components/TacticalMap.tsx
-          test -f src/components/MiniRadar.tsx
-          test -f src/components/TitleLobby.tsx
-          test -f src/lib/weapons3d.ts
-          test -f src/lib/targets3d.ts
-          test -f src/lib/audio.ts
-          test -f src/types/game.ts
+          set -e
+          test -s dist/index.html
+          test -s dist/manifest.webmanifest
+          test -s dist/registerSW.js
+          test -s dist/sw.js
+          test -s dist/icon.svg
+          test -s dist/pwa-192x192.png
+          test -s dist/pwa-512x512.png
+          test -s dist/pwa-maskable-512x512.png
+          test -s dist/apple-touch-icon.png
+          ls dist/assets/*.js >/dev/null
+          ls dist/assets/*.css >/dev/null
+          ls dist/workbox-*.js >/dev/null
+          grep -q "NEON STRIKE GO" dist/index.html
+          test -s server.ts
+          test -s src/App.tsx
+          test -s src/components/ARViewport.tsx
+          test -s src/components/CombatHUD.tsx
+          test -s src/components/HudEditor.tsx
+          test -s src/components/TacticalMap.tsx
+          test -s src/components/MiniRadar.tsx
+          test -s src/components/TitleLobby.tsx
+          test -s src/components/SettingsDrawer.tsx
+          test -s src/components/PostMatch.tsx
+          test -s src/lib/weapons3d.ts
+          test -s src/lib/targets3d.ts
+          test -s src/lib/audio.ts
+          test -s src/types/game.ts
 
-          echo "All essential game files verified."
+          echo "All essential game, HTML, PWA, and 3D files verified."
 
-      - name: Start production server
+      - name: Start production server and verify live HTML
         run: |
           NODE_ENV=production PORT=3000 bun run server.ts > server.log 2>&1 &
           SERVER_PID=$!
@@ -74,9 +95,11 @@ jobs:
           trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
 
           for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:3000/api/health; then
+            if curl -fsS http://127.0.0.1:3000/api/health >/dev/null; then
+              curl -fsS http://127.0.0.1:3000/api/health
               echo ""
-              echo "Production server is healthy."
+              curl -fsS http://127.0.0.1:3000/ | grep -q "NEON STRIKE GO"
+              echo "Production server is healthy and serving full game HTML."
               exit 0
             fi
             sleep 2
@@ -93,7 +116,13 @@ jobs:
           path: |
             dist/
             server.ts
-            src/types/game.ts
+            index.html
+            src/
+            public/
             package.json
             bun.lock
+            vite.config.ts
+            tsconfig.json
+            metadata.json
+            README.md
           retention-days: 14
