@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { BookOpen, Check, Copy, LogOut, Play, Shield, Sliders, Trophy, Users, X, Zap } from 'lucide-react';
 import type { RoomSettings, RoomSnapshot, TeamId, WeaponId } from '../types/game';
 import { WEAPON_ORDER, WEAPONS } from '../types/game';
+import appLogo from '../assets/app-logo.png';
 import { PWAInstallButton } from './PWAInstallButton';
 
 export interface CareerStats {
@@ -44,52 +45,23 @@ const DEFAULT_SETTINGS: RoomSettings = {
 
 function BrandLockup() {
   return (
-    <div className="flex flex-col items-center select-none">
-      <svg
-        viewBox="0 0 360 92"
-        className="w-[290px] sm:w-[340px] h-auto drop-shadow-[0_0_24px_rgba(34,211,238,0.45)]"
-        aria-label="NEON STRIKE GO"
-      >
-        <defs>
-          <linearGradient id="nsgGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#22d3ee" />
-            <stop offset="52%" stopColor="#f8fafc" />
-            <stop offset="100%" stopColor="#f43f5e" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M18 46 L42 18 H318 L342 46 L318 74 H42 Z"
-          fill="rgba(6,12,28,0.68)"
-          stroke="rgba(34,211,238,0.55)"
-          strokeWidth="2"
+    <div className="flex flex-col items-center select-none gap-1.5">
+      <div className="relative">
+        <div className="absolute -inset-2 rounded-[26px] bg-cyan-400/20 blur-xl pointer-events-none" />
+        <img
+          src={appLogo}
+          alt="NEON STRIKE GO Logo"
+          className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-[22px] border border-cyan-400/45 shadow-[0_8px_32px_rgba(34,211,238,0.35)] object-cover"
         />
-        <line x1="28" y1="46" x2="54" y2="46" stroke="#22d3ee" strokeWidth="2.5" />
-        <line x1="306" y1="46" x2="332" y2="46" stroke="#f43f5e" strokeWidth="2.5" />
-        <text
-          x="180"
-          y="49"
-          textAnchor="middle"
-          fontFamily="'Chakra Petch', sans-serif"
-          fontWeight="700"
-          fontSize="35"
-          letterSpacing="3"
-          fill="url(#nsgGrad)"
-        >
+      </div>
+      <div className="flex flex-col items-center leading-none">
+        <span className="font-display font-bold text-3xl sm:text-4xl tracking-[0.14em] bg-gradient-to-r from-cyan-300 via-white to-rose-400 bg-clip-text text-transparent drop-shadow-[0_0_18px_rgba(34,211,238,0.45)]">
           NEON STRIKE
-        </text>
-        <text
-          x="180"
-          y="68"
-          textAnchor="middle"
-          fontFamily="'JetBrains Mono', monospace"
-          fontWeight="700"
-          fontSize="12"
-          letterSpacing="8"
-          fill="#22d3ee"
-        >
-          GO · AR TAG
-        </text>
-      </svg>
+        </span>
+        <span className="font-mono-tech font-bold text-[10px] sm:text-[11px] tracking-[0.42em] text-cyan-300/90 mt-1">
+          GO · AR LASER TAG
+        </span>
+      </div>
     </div>
   );
 }
@@ -422,32 +394,30 @@ export function TitleLobby({
 
         <button
           onClick={onQuickSolo}
-          disabled={!connected}
-          className="w-full min-h-[54px] rounded-xl bg-gradient-to-r from-cyan-400 to-sky-500 text-slate-950 font-display font-bold text-lg tracking-wider flex items-center justify-center gap-2 shadow-[0_0_28px_rgba(34,211,238,0.42)] active:scale-[0.98] transition-transform disabled:opacity-50"
+          className="w-full min-h-[54px] rounded-xl bg-gradient-to-r from-cyan-400 to-sky-500 text-slate-950 font-display font-bold text-lg tracking-wider flex items-center justify-center gap-2 shadow-[0_0_28px_rgba(34,211,238,0.42)] active:scale-[0.98] transition-transform"
         >
           <Zap className="w-5 h-5 fill-current" />
-          QUICK PLAY
+          {connected ? 'QUICK PLAY' : 'PLAY SOLO OFFLINE'}
         </button>
 
         <div className="grid grid-cols-2 gap-2.5">
           <button
             onClick={() => setModalMode('create')}
-            disabled={!connected}
-            className="min-h-[48px] rounded-xl bg-slate-950/85 border border-cyan-400/50 text-cyan-200 font-display font-bold text-sm tracking-wider active:scale-[0.98] transition-transform disabled:opacity-50"
+            className="min-h-[48px] rounded-xl bg-slate-950/85 border border-cyan-400/50 text-cyan-200 font-display font-bold text-sm tracking-wider active:scale-[0.98] transition-transform"
           >
-            CREATE ROOM
+            {connected ? 'CREATE ROOM' : 'CUSTOM MATCH'}
           </button>
           <button
             onClick={() => setModalMode('join')}
             disabled={!connected}
-            className="min-h-[48px] rounded-xl bg-slate-950/85 border border-slate-600/80 text-slate-100 font-display font-bold text-sm tracking-wider active:scale-[0.98] transition-transform disabled:opacity-50"
+            className="min-h-[48px] rounded-xl bg-slate-950/85 border border-slate-600/80 text-slate-100 font-display font-bold text-sm tracking-wider active:scale-[0.98] transition-transform disabled:opacity-45"
           >
-            JOIN CODE
+            {connected ? 'JOIN CODE' : 'ONLINE ONLY'}
           </button>
         </div>
 
         <div className="text-center text-[11px] text-slate-400 font-mono-tech tracking-wide pt-0.5">
-          6 Real 3D Guns · GPS Loot · Custom Sensitivity
+          6 Real 3D Guns · GPS Loot · Offline &amp; Multiplayer Ready
         </div>
       </div>
 

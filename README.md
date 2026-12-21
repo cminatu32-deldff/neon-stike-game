@@ -4,24 +4,23 @@ Mobile-first AR Laser Tag & GPS Loot-Hunt party web app with 3D procedural weapo
 
 ## Easy Download & Install
 
-### Option 1: Install on Your Phone (PWA)
-1. Open the live app URL in **Chrome** (Android) or **Safari** (iPhone).
-2. Tap **Install App** on the title screen (or **Share → Add to Home Screen** on iOS).
-3. Launch **NeonStrike** full-screen right from your home screen.
+### Option 1: Install the Native Android App (`.apk`)
+1. Go to the **Actions** tab in this repository and open the latest **Build Android APK App** run.
+2. Download **`NEON-STRIKE-GO-Android-APK`** and unzip **`NEON-STRIKE-GO.apk`** onto your Android phone.
+3. Tap the APK to install (allow **Install unknown apps** if prompted), grant **Camera** and **Location** permissions on first launch, and play full-screen right from your home screen with your custom **NEON STRIKE GO** app icon!
+*(Push a tag like `v1.0.0` to also attach `NEON-STRIKE-GO.apk` directly on the **Releases** page.)*
 
-### Option 2: Download Full Built Game from GitHub Actions
-1. Go to the **Actions** tab in this repository and open the latest **CI Build & Full Game Packages** run.
-2. Download either:
-   - **`neon-strike-go-web-html.zip`** — All built game HTML (`index.html`, `404.html`), JS/CSS bundles, PWA manifest, service worker, and icons (ready for static hosting).
-   - **`neon-strike-go-full-game.zip`** — Complete runnable game (`dist/`, `server.ts`, full `src/`, `public/`, config files, and `HOW-TO-RUN.txt`) for live multiplayer rooms.
-3. Or open **Releases** after pushing a tag like `v1.0.0` (or clicking **Run workflow** on **Release Download Package**) to grab both zips in one click.
+### Option 2: Install on iPhone / Any Phone (Home Screen App)
+1. Open the app URL in **Safari** (iPhone) or **Chrome** (Android).
+2. Tap **Install App** (or **Share → Add to Home Screen** on iOS).
+3. Launch **NeonStrike** full-screen offline or online right from your home screen.
 
-### Option 3: Play Directly on GitHub Pages
-1. In your GitHub repo, open **Settings → Pages** and set **Source** to **GitHub Actions**.
-2. Push to `main` (or trigger **Deploy Game HTML to GitHub Pages** in the **Actions** tab) to publish the built game HTML automatically.
-*(Note: GitHub Pages serves the static HTML/PWA game; for real-time WebSocket multiplayer rooms, run `neon-strike-go-full-game.zip`.)*
+### Option 3: Download Game Bundles from GitHub Actions
+1. Open the latest **CI Build & Full Game Packages** run under **Actions**.
+2. Download **`neon-strike-go-full-game.zip`** (complete game + multiplayer server + `HOW-TO-RUN.txt`) or **`neon-strike-go-web-html.zip`** (built game bundle).
 
 ## GitHub Workflows
+- **Build Android APK App** (`.github/workflows/android-apk.yml`): Installs Java 21 + Android SDK 35, builds the complete game, syncs Capacitor Android, compiles the installable **`NEON-STRIKE-GO.apk`**, and uploads it (plus attaches it to GitHub Releases on `v*` tags).
 - **CI Build & Full Game Packages** (`.github/workflows/ci.yml`): Installs with **Bun** (with npm fallback), typechecks, builds all HTML/JS/CSS/PWA files, verifies `index.html` and manifest/service worker outputs, smoke-tests `/api/health` and served HTML, and uploads both `neon-strike-go-web-html.zip` and `neon-strike-go-full-game.zip`.
 - **Deploy Game HTML to GitHub Pages** (`.github/workflows/pages.yml`): Builds with the right GitHub Pages base path (`VITE_BASE_PATH`), creates `404.html` + `.nojekyll`, and publishes the playable game HTML directly to GitHub Pages.
 - **Release Download Package** (`.github/workflows/release.yml`): Runs on `v*` tags or manual **Run workflow** — verifies and attaches both Web HTML and Full Game zips to a GitHub Release.

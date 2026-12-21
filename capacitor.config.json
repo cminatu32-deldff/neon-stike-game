@@ -1,0 +1,16 @@
+{
+  "appId": "com.neonstrikego.app",
+  "appName": "NEON STRIKE GO",
+  "webDir": "dist",
+  "backgroundColor": "#050814",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": false
+  },
+  "android": {
+    "backgroundColor": "#050814",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

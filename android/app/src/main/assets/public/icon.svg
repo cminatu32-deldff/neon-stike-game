@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1830" />
+      <stop offset="100%" stop-color="#050814" />
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#22d3ee" />
+      <stop offset="55%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#f43f5e" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)" />
+  <polygon points="256,74 414,165 414,347 256,438 98,347 98,165" fill="#071022" stroke="url(#ring)" stroke-width="18" stroke-linejoin="round" />
+  <circle cx="256" cy="256" r="88" fill="none" stroke="#22d3ee" stroke-width="14" />
+  <line x1="256" y1="122" x2="256" y2="178" stroke="#f8fafc" stroke-width="14" stroke-linecap="round" />
+  <line x1="256" y1="334" x2="256" y2="390" stroke="#f8fafc" stroke-width="14" stroke-linecap="round" />
+  <line x1="122" y1="256" x2="178" y2="256" stroke="#f8fafc" stroke-width="14" stroke-linecap="round" />
+  <line x1="334" y1="256" x2="390" y2="256" stroke="#f8fafc" stroke-width="14" stroke-linecap="round" />
+  <circle cx="256" cy="256" r="22" fill="#f43f5e" />
+</svg>

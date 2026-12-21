@@ -8,6 +8,7 @@ import { SettingsDrawer } from './components/SettingsDrawer';
 import { TacticalMap } from './components/TacticalMap';
 import { TitleLobby, type CareerStats } from './components/TitleLobby';
 import { audio } from './lib/audio';
+import { LocalGameEngine } from './lib/localEngine';
 import {
   angleDiffDegrees,
   bearingDegrees,
@@ -79,6 +80,7 @@ function loadCareerStats(): CareerStats {
 export default function App() {
   const arRef = useRef<ARViewportHandle | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
+  const localEngineRef = useRef<LocalGameEngine | null>(null);
   const quickSoloPendingRef = useRef(false);
   const lastMoveSentRef = useRef(0);
   const firingRef = useRef(false);
@@ -226,6 +228,10 @@ export default function App() {
   }, []);
 
   const sendMsg = useCallback((msg: ClientMessage) => {
+    if (localEngineRef.current?.isActive()) {
+      localEngineRef.current.send(msg);
+      return;
+    }
     const ws = wsRef.current;
     if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify(msg));
@@ -247,18 +253,190 @@ export default function App() {
   const youIdRef = useRef(youId);
   youIdRef.current = youId;
 
-  // WebSocket connection lifecycle
+  const handleServerMessage = useCallback(
+    (msg: ServerMessage) => {
+      switch (msg.type) {
+        case 'room:state':
+          serverOffsetRef.current = msg.room.serverTime - Date.now();
+          setRoom(msg.room);
+          if (msg.youId) {
+            setYouId(msg.youId);
+            if (quickSoloPendingRef.current && !localEngineRef.current?.isActive()) {
+              quickSoloPendingRef.current = false;
+              const ws = wsRef.current;
+              if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: 'match:start' }));
+              }
+            }
+          }
+          break;
+
+        case 'room:error':
+          setErrorMsg(msg.message);
+          break;
+
+        case 'match:countdown':
+          serverOffsetRef.current = msg.serverTime - Date.now();
+          resetLoadout();
+          setShowMap(false);
+          setPendingDeploy(false);
+          setDropPin(null);
+          lastSectorIdRef.current = null;
+          lastCountdownNumRef.current = null;
+          break;
+
+        case 'match:started':
+          serverOffsetRef.current = msg.serverTime - Date.now();
+          resetLoadout();
+          setPendingDeploy(true);
+          setShowMap(true);
+          audio.playCountdownBeep(true);
+          vibrate([60, 40, 120]);
+          showToast('CHOOSE DROP POINT!', '#22d3ee');
+          break;
+
+        case 'match:ended': {
+          setRoom(msg.room);
+          setShowMap(false);
+          setPendingDeploy(false);
+          setDropPin(null);
+          setIsAds(false);
+          audio.setLowHpHeartbeat(false);
+          audio.playVictory();
+          const myFinal = msg.room.players.find((p) => p.id === youIdRef.current);
+          if (myFinal) {
+            setCareerStats((prev) => {
+              const next: CareerStats = {
+                matches: prev.matches + 1,
+                kills: prev.kills + myFinal.kills,
+                bestStreak: Math.max(prev.bestStreak, myFinal.bestStreak),
+                loot: prev.loot + myFinal.lootCollected,
+              };
+              try {
+                localStorage.setItem('nsg_career_v1', JSON.stringify(next));
+              } catch {
+                // ignore
+              }
+              return next;
+            });
+          }
+          break;
+        }
+
+        case 'loot:collected': {
+          const meta = LOOT_META[msg.lootType];
+          if (msg.playerId === youIdRef.current) {
+            audio.playLootPickup(msg.lootType);
+            vibrate([30, 20, 45]);
+            if (
+              msg.lootType === 'burst_smg' ||
+              msg.lootType === 'scatter_shotgun' ||
+              msg.lootType === 'assault_rifle' ||
+              msg.lootType === 'rail_sniper' ||
+              msg.lootType === 'plasma_cannon'
+            ) {
+              const wid = msg.lootType as WeaponId;
+              setOwnedWeapons((prev) => (prev.includes(wid) ? prev : [...prev, wid]));
+              setAmmo((prev) => ({
+                ...prev,
+                [wid]: { clip: WEAPONS[wid].clipSize, reserve: WEAPONS[wid].maxReserve },
+              }));
+              setActiveWeapon(wid);
+              showToast(`${WEAPONS[wid].name.toUpperCase()} UNLOCKED!`, meta.color);
+            } else if (msg.lootType === 'ammo') {
+              setAmmo(makeInitialAmmo());
+              showToast('ALL WEAPONS REFILLED!', meta.color);
+            } else if (msg.lootType === 'airdrop' && msg.bonusWeapon) {
+              const wid = msg.bonusWeapon;
+              setOwnedWeapons((prev) => (prev.includes(wid) ? prev : [...prev, wid]));
+              setAmmo((prev) => ({
+                ...prev,
+                [wid]: { clip: WEAPONS[wid].clipSize, reserve: WEAPONS[wid].maxReserve },
+              }));
+              setActiveWeapon(wid);
+              showToast(`AIRDROP: ${WEAPONS[wid].name.toUpperCase()}!`, '#fbbf24');
+            } else {
+              showToast(`${meta.label.toUpperCase()} (${meta.effectText})`, meta.color);
+            }
+          } else if (msg.lootType === 'airdrop') {
+            showToast(`${msg.playerName} claimed the Airdrop!`, '#fbbf24');
+          }
+          break;
+        }
+
+        case 'loot:airdrop':
+          showToast('GOLDEN AIRDROP INCOMING!', '#fbbf24');
+          audio.playLootPickup('airdrop');
+          break;
+
+        case 'combat:hit':
+          if (msg.targetId === youIdRef.current) {
+            if (Date.now() < invulnUntilRef.current) break;
+            audio.playDamageTaken();
+            if (msg.shieldBroken) audio.playShieldBreak();
+            vibrate(msg.eliminated ? [160, 50, 220] : [60, 25, 45]);
+            setDamageFlashKey((k) => k + 1);
+            setHitDirDeg(msg.headingFromVictim);
+            triggerShake(msg.damage >= 40 ? 'heavy' : 'light');
+          } else if (msg.attackerId === youIdRef.current) {
+            setHitmarkerCrit(msg.isCrit);
+            setHitmarkerKey((k) => k + 1);
+            audio.playHitmarker(msg.isCrit, settingsRef.current.hitSoundStyle);
+            if (msg.eliminated) audio.playElimination(1);
+            pushFloatingDamage({
+              amount: msg.damage,
+              isCrit: msg.isCrit,
+              xPercent: 50 + (Math.random() - 0.5) * 14,
+              yPercent: 44 + (Math.random() - 0.5) * 8,
+            });
+          }
+          break;
+
+        case 'combat:emp':
+          if (msg.attackerId !== youIdRef.current) {
+            showToast(`${msg.attackerName} triggered EMP!`, '#38bdf8');
+          }
+          setEmpWaveKey((k) => k + 1);
+          audio.playEmpPulse();
+          break;
+      }
+    },
+    [pushFloatingDamage, resetLoadout, showToast, triggerShake, vibrate]
+  );
+
+  // Initialize standalone offline engine
+  useEffect(() => {
+    localEngineRef.current = new LocalGameEngine(handleServerMessage);
+    return () => {
+      localEngineRef.current?.stop();
+      localEngineRef.current = null;
+    };
+  }, [handleServerMessage]);
+
+  // WebSocket connection lifecycle (gracefully falls back to offline engine when no server is running)
   useEffect(() => {
     let closedByUs = false;
     let reconnectTimer: number | null = null;
+    let attempts = 0;
 
     const connect = () => {
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const url = `${protocol}//${window.location.host}/ws`;
-      const ws = new WebSocket(url);
+      if (!window.location.host || window.location.protocol === 'file:') {
+        setConnected(false);
+        return;
+      }
+      let ws: WebSocket;
+      try {
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const url = `${protocol}//${window.location.host}/ws`;
+        ws = new WebSocket(url);
+      } catch {
+        setConnected(false);
+        return;
+      }
       wsRef.current = ws;
 
       ws.onopen = () => {
+        attempts = 0;
         setConnected(true);
         setErrorMsg(null);
       };
@@ -270,156 +448,20 @@ export default function App() {
         } catch {
           return;
         }
-
-        switch (msg.type) {
-          case 'room:state':
-            serverOffsetRef.current = msg.room.serverTime - Date.now();
-            setRoom(msg.room);
-            if (msg.youId) {
-              setYouId(msg.youId);
-              if (quickSoloPendingRef.current) {
-                quickSoloPendingRef.current = false;
-                ws.send(JSON.stringify({ type: 'match:start' }));
-              }
-            }
-            break;
-
-          case 'room:error':
-            setErrorMsg(msg.message);
-            break;
-
-          case 'match:countdown':
-            serverOffsetRef.current = msg.serverTime - Date.now();
-            resetLoadout();
-            setShowMap(false);
-            setPendingDeploy(false);
-            setDropPin(null);
-            lastSectorIdRef.current = null;
-            lastCountdownNumRef.current = null;
-            break;
-
-          case 'match:started':
-            serverOffsetRef.current = msg.serverTime - Date.now();
-            resetLoadout();
-            setPendingDeploy(true);
-            setShowMap(true);
-            audio.playCountdownBeep(true);
-            vibrate([60, 40, 120]);
-            showToast('CHOOSE DROP POINT!', '#22d3ee');
-            break;
-
-          case 'match:ended': {
-            setRoom(msg.room);
-            setShowMap(false);
-            setPendingDeploy(false);
-            setDropPin(null);
-            setIsAds(false);
-            audio.setLowHpHeartbeat(false);
-            audio.playVictory();
-            const myFinal = msg.room.players.find((p) => p.id === youIdRef.current);
-            if (myFinal) {
-              setCareerStats((prev) => {
-                const next: CareerStats = {
-                  matches: prev.matches + 1,
-                  kills: prev.kills + myFinal.kills,
-                  bestStreak: Math.max(prev.bestStreak, myFinal.bestStreak),
-                  loot: prev.loot + myFinal.lootCollected,
-                };
-                try {
-                  localStorage.setItem('nsg_career_v1', JSON.stringify(next));
-                } catch {
-                  // ignore
-                }
-                return next;
-              });
-            }
-            break;
-          }
-
-          case 'loot:collected': {
-            const meta = LOOT_META[msg.lootType];
-            if (msg.playerId === youIdRef.current) {
-              audio.playLootPickup(msg.lootType);
-              vibrate([30, 20, 45]);
-              if (
-                msg.lootType === 'burst_smg' ||
-                msg.lootType === 'scatter_shotgun' ||
-                msg.lootType === 'assault_rifle' ||
-                msg.lootType === 'rail_sniper' ||
-                msg.lootType === 'plasma_cannon'
-              ) {
-                const wid = msg.lootType as WeaponId;
-                setOwnedWeapons((prev) => (prev.includes(wid) ? prev : [...prev, wid]));
-                setAmmo((prev) => ({
-                  ...prev,
-                  [wid]: { clip: WEAPONS[wid].clipSize, reserve: WEAPONS[wid].maxReserve },
-                }));
-                setActiveWeapon(wid);
-                showToast(`${WEAPONS[wid].name.toUpperCase()} UNLOCKED!`, meta.color);
-              } else if (msg.lootType === 'ammo') {
-                setAmmo(makeInitialAmmo());
-                showToast('ALL WEAPONS REFILLED!', meta.color);
-              } else if (msg.lootType === 'airdrop' && msg.bonusWeapon) {
-                const wid = msg.bonusWeapon;
-                setOwnedWeapons((prev) => (prev.includes(wid) ? prev : [...prev, wid]));
-                setAmmo((prev) => ({
-                  ...prev,
-                  [wid]: { clip: WEAPONS[wid].clipSize, reserve: WEAPONS[wid].maxReserve },
-                }));
-                setActiveWeapon(wid);
-                showToast(`AIRDROP: ${WEAPONS[wid].name.toUpperCase()}!`, '#fbbf24');
-              } else {
-                showToast(`${meta.label.toUpperCase()} (${meta.effectText})`, meta.color);
-              }
-            } else if (msg.lootType === 'airdrop') {
-              showToast(`${msg.playerName} claimed the Airdrop!`, '#fbbf24');
-            }
-            break;
-          }
-
-          case 'loot:airdrop':
-            showToast('GOLDEN AIRDROP INCOMING!', '#fbbf24');
-            audio.playLootPickup('airdrop');
-            break;
-
-          case 'combat:hit':
-            if (msg.targetId === youIdRef.current) {
-              if (Date.now() < invulnUntilRef.current) break;
-              audio.playDamageTaken();
-              if (msg.shieldBroken) audio.playShieldBreak();
-              vibrate(msg.eliminated ? [160, 50, 220] : [60, 25, 45]);
-              setDamageFlashKey((k) => k + 1);
-              setHitDirDeg(msg.headingFromVictim);
-              triggerShake(msg.damage >= 40 ? 'heavy' : 'light');
-            } else if (msg.attackerId === youIdRef.current) {
-              setHitmarkerCrit(msg.isCrit);
-              setHitmarkerKey((k) => k + 1);
-              audio.playHitmarker(msg.isCrit, settingsRef.current.hitSoundStyle);
-              if (msg.eliminated) audio.playElimination(1);
-              pushFloatingDamage({
-                amount: msg.damage,
-                isCrit: msg.isCrit,
-                xPercent: 50 + (Math.random() - 0.5) * 14,
-                yPercent: 44 + (Math.random() - 0.5) * 8,
-              });
-            }
-            break;
-
-          case 'combat:emp':
-            if (msg.attackerId !== youIdRef.current) {
-              showToast(`${msg.attackerName} triggered EMP!`, '#38bdf8');
-            }
-            setEmpWaveKey((k) => k + 1);
-            audio.playEmpPulse();
-            break;
-        }
+        handleServerMessage(msg);
       };
 
       ws.onclose = () => {
         setConnected(false);
         if (!closedByUs) {
-          reconnectTimer = window.setTimeout(connect, 1500);
+          attempts += 1;
+          const delay = Math.min(12000, 1500 * Math.min(attempts, 6));
+          reconnectTimer = window.setTimeout(connect, delay);
         }
+      };
+
+      ws.onerror = () => {
+        // Silent fallback: offline solo engine remains playable without a server
       };
     };
 
@@ -430,7 +472,7 @@ export default function App() {
       if (reconnectTimer) window.clearTimeout(reconnectTimer);
       wsRef.current?.close();
     };
-  }, [pushFloatingDamage, resetLoadout, showToast, triggerShake, vibrate]);
+  }, [handleServerMessage]);
 
   // GPS tracking (real phone walking updates location, heading, and weapon bob!)
   useEffect(() => {
@@ -984,17 +1026,34 @@ export default function App() {
 
   const handleCreateRoom = (roomSettings: RoomSettings) => {
     audio.unlock();
-    sendMsg({
-      type: 'room:create',
-      name: nickname,
-      team: preferredTeam,
-      settings: roomSettings,
-      center: myLocation,
-    });
+    const wsOpen = wsRef.current?.readyState === WebSocket.OPEN;
+    if (wsOpen) {
+      localEngineRef.current?.stop();
+      sendMsg({
+        type: 'room:create',
+        name: nickname,
+        team: preferredTeam,
+        settings: roomSettings,
+        center: myLocation,
+      });
+    } else {
+      setSimulatorMode(true);
+      localEngineRef.current?.send(
+        {
+          type: 'room:create',
+          name: nickname,
+          team: preferredTeam,
+          settings: roomSettings,
+          center: myLocation,
+        },
+        false
+      );
+    }
   };
 
   const handleJoinRoom = (code: string) => {
     audio.unlock();
+    localEngineRef.current?.stop();
     sendMsg({
       type: 'room:join',
       code,
@@ -1006,14 +1065,31 @@ export default function App() {
 
   const handleQuickSolo = () => {
     audio.unlock();
-    quickSoloPendingRef.current = true;
-    sendMsg({
-      type: 'room:create',
-      name: nickname,
-      team: preferredTeam,
-      settings: { mode: 'tdm', durationSec: 180, respawnSec: 5, arenaRadius: 100 },
-      center: myLocation,
-    });
+    setSimulatorMode(true);
+    const wsOpen = wsRef.current?.readyState === WebSocket.OPEN;
+    if (wsOpen) {
+      localEngineRef.current?.stop();
+      quickSoloPendingRef.current = true;
+      sendMsg({
+        type: 'room:create',
+        name: nickname,
+        team: preferredTeam,
+        settings: { mode: 'tdm', durationSec: 180, respawnSec: 5, arenaRadius: 100 },
+        center: myLocation,
+      });
+    } else {
+      quickSoloPendingRef.current = false;
+      localEngineRef.current?.send(
+        {
+          type: 'room:create',
+          name: nickname,
+          team: preferredTeam,
+          settings: { mode: 'tdm', durationSec: 180, respawnSec: 5, arenaRadius: 100 },
+          center: myLocation,
+        },
+        true
+      );
+    }
   };
 
   const handleConfirmDeploy = () => {
@@ -1040,7 +1116,11 @@ export default function App() {
   };
 
   const handleLeaveRoom = () => {
-    sendMsg({ type: 'room:leave' });
+    if (localEngineRef.current?.isActive()) {
+      localEngineRef.current.stop();
+    } else {
+      sendMsg({ type: 'room:leave' });
+    }
     setRoom(null);
     setYouId('');
     setShowMap(false);

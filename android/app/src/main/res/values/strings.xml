@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">NEON STRIKE GO</string>
+    <string name="title_activity_main">NEON STRIKE GO</string>
+    <string name="package_name">com.neonstrikego.app</string>
+    <string name="custom_url_scheme">com.neonstrikego.app</string>
+</resources>
