@@ -52692,101 +52692,114 @@ function ScopeOverlay({ weaponId, color, isLocked, isCrit }) {
 		})
 	});
 }
-/** Stylized bullet icon for Fire Button Design & Ammo indicator */
-function BulletIcon({ className = "w-7 h-7", color = "#ffffff" }) {
+/** Classic crisp mobile FPS normal fire emblem (single tilted rifle bullet + subtle muzzle arcs) */
+function NormalFireIcon({ className, color = "#ffffff" }) {
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("svg", {
-		viewBox: "0 0 32 32",
+		viewBox: "0 0 64 64",
 		className,
 		fill: "none",
+		"aria-hidden": "true",
 		children: [
 			/* @__PURE__ */ import_jsx_runtime.jsx("path", {
-				d: "M11 26V13C11 8.5 13.5 5 16 3.5C18.5 5 21 8.5 21 13V26H11Z",
-				fill: color,
-				stroke: "rgba(5,8,20,0.65)",
-				strokeWidth: "1.4"
+				d: "M12 46L20 38",
+				stroke: color,
+				strokeWidth: "2.8",
+				strokeLinecap: "round",
+				opacity: "0.55"
 			}),
-			/* @__PURE__ */ import_jsx_runtime.jsx("rect", {
-				x: "11",
-				y: "21",
-				width: "10",
-				height: "2.4",
-				fill: "rgba(5,8,20,0.45)"
+			/* @__PURE__ */ import_jsx_runtime.jsx("path", {
+				d: "M18 52L25 45",
+				stroke: color,
+				strokeWidth: "2.8",
+				strokeLinecap: "round",
+				opacity: "0.35"
 			}),
-			/* @__PURE__ */ import_jsx_runtime.jsx("rect", {
-				x: "9.5",
-				y: "25.5",
-				width: "13",
-				height: "2.6",
-				rx: "1",
-				fill: color,
-				stroke: "rgba(5,8,20,0.65)",
-				strokeWidth: "1.2"
+			/* @__PURE__ */ import_jsx_runtime.jsxs("g", {
+				transform: "rotate(45 34 30)",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsx("path", {
+						d: "M34 9C30 14 27 20 27 27V42H41V27C41 20 38 14 34 9Z",
+						fill: color
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("rect", {
+						x: "27",
+						y: "44",
+						width: "14",
+						height: "5",
+						rx: "1.5",
+						fill: color,
+						opacity: "0.88"
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("rect", {
+						x: "25.5",
+						y: "50",
+						width: "17",
+						height: "3.5",
+						rx: "1.2",
+						fill: color,
+						opacity: "0.72"
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("path", {
+						d: "M31.5 26C31.5 21.5 32.6 17.5 34 14.5",
+						stroke: "#050814",
+						strokeWidth: "2",
+						strokeLinecap: "round",
+						opacity: "0.28"
+					})
+				]
 			})
 		]
 	});
 }
 function FireButtonVisual({ style, color, automatic }) {
 	if (style === "trigger") return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-		className: "w-[104px] h-[64px] rounded-2xl flex items-center justify-center gap-1.5 border-2 font-display font-bold text-sm tracking-widest text-slate-950",
+		className: "w-[106px] h-[64px] rounded-2xl flex items-center justify-center gap-1.5 border-2 font-display font-bold text-sm tracking-widest text-slate-950",
 		style: {
-			background: `linear-gradient(135deg, #ffffff 0%, ${color} 68%, #0f172a 140%)`,
-			borderColor: "rgba(255,255,255,0.88)",
-			boxShadow: `0 0 24px ${color}77`
+			background: `linear-gradient(135deg, #ffffff 0%, ${color} 72%, #0f172a 145%)`,
+			borderColor: "rgba(255,255,255,0.9)",
+			boxShadow: `0 0 22px ${color}66`
 		},
-		children: [/* @__PURE__ */ import_jsx_runtime.jsx(BulletIcon, {
-			className: "w-6 h-6 -rotate-45",
+		children: [/* @__PURE__ */ import_jsx_runtime.jsx(NormalFireIcon, {
+			className: "w-7 h-7",
 			color: "#050814"
-		}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-			className: "flex flex-col leading-none",
-			children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "FIRE" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-				className: "text-[8px] font-mono-tech opacity-75",
-				children: automatic ? "AUTO" : "SEMI"
-			})]
-		})]
+		}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "FIRE" })]
 	});
-	if (style === "tactical") return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-		className: "w-[86px] h-[86px] rounded-full bg-slate-950/78 flex flex-col items-center justify-center border-[3px] relative",
+	if (style === "tactical") return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+		className: "w-[86px] h-[86px] rounded-full bg-slate-950/72 flex items-center justify-center border-[2.5px] relative backdrop-blur-sm",
 		style: {
 			borderColor: color,
-			boxShadow: `0 0 22px ${color}66, inset 0 0 18px ${color}33`
+			boxShadow: `0 0 20px ${color}55, inset 0 0 18px ${color}24`
 		},
-		children: [/* @__PURE__ */ import_jsx_runtime.jsx(Crosshair, {
-			className: "w-7 h-7",
+		children: /* @__PURE__ */ import_jsx_runtime.jsx(Crosshair, {
+			className: "w-10 h-10",
 			style: { color }
-		}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-			className: "text-[9px] font-display font-bold tracking-widest text-white mt-0.5",
-			children: automatic ? "AUTO" : "FIRE"
-		})]
+		})
 	});
-	if (style === "core") return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-		className: "w-[86px] h-[86px] rounded-full font-display font-bold text-xs tracking-widest text-slate-950 flex flex-col items-center justify-center",
+	if (style === "core") return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+		className: "w-[86px] h-[86px] rounded-full flex items-center justify-center relative",
 		style: {
-			background: `radial-gradient(circle at 35% 30%, #ffffff 0%, ${color} 55%, #0e172a 140%)`,
-			boxShadow: `0 0 28px ${color}88, inset 0 0 12px rgba(255,255,255,0.45)`,
-			border: "3px solid rgba(255,255,255,0.82)"
+			background: `radial-gradient(circle at 35% 30%, #ffffff 0%, ${color} 58%, #0e172a 145%)`,
+			boxShadow: `0 0 26px ${color}77, inset 0 0 12px rgba(255,255,255,0.48)`,
+			border: "3px solid rgba(255,255,255,0.88)"
 		},
-		children: [/* @__PURE__ */ import_jsx_runtime.jsx(Sparkles, { className: "w-5 h-5 mb-0.5" }), "FIRE"]
+		children: /* @__PURE__ */ import_jsx_runtime.jsx(NormalFireIcon, {
+			className: "w-11 h-11 drop-shadow-sm",
+			color: "#050814"
+		})
 	});
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-		className: "w-[88px] h-[88px] rounded-full bg-slate-950/82 flex flex-col items-center justify-center border-[3px] relative",
-		style: {
-			borderColor: "#f8fafc",
-			boxShadow: `0 0 26px ${color}88, inset 0 0 16px ${color}44`
-		},
-		children: [
-			/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-				className: "absolute inset-1.5 rounded-full border border-dashed opacity-75",
-				style: { borderColor: color }
-			}),
-			/* @__PURE__ */ import_jsx_runtime.jsx(BulletIcon, {
-				className: "w-8 h-8 -rotate-45",
-				color
-			}),
-			/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-				className: "text-[8.5px] font-mono-tech font-bold tracking-widest text-white -mt-1",
-				children: automatic ? "AUTO" : "SEMI"
-			})
-		]
+		className: "w-[88px] h-[88px] rounded-full bg-slate-950/58 backdrop-blur-sm flex items-center justify-center border-[3px] border-white/92 relative",
+		style: { boxShadow: `0 6px 24px rgba(0,0,0,0.45), 0 0 18px ${color}55, inset 0 0 16px rgba(255,255,255,0.12)` },
+		children: [/* @__PURE__ */ import_jsx_runtime.jsx(NormalFireIcon, {
+			className: "w-12 h-12 drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]",
+			color: "#ffffff"
+		}), automatic && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+			className: "absolute bottom-2.5 w-5 h-1 rounded-full",
+			style: {
+				backgroundColor: color,
+				boxShadow: `0 0 8px ${color}`
+			}
+		})]
 	});
 }
 /** In-AR Floating Move Joystick allowing simultaneous walk + aim + fire! */
@@ -53757,6 +53770,231 @@ function HudEditor({ layout, onSave, onClose }) {
 		]
 	});
 }
+// src/components/LoadingScreen.tsx
+var STAGES = [
+	{
+		at: 0,
+		label: "CALIBRATING AR OPTICS"
+	},
+	{
+		at: 28,
+		label: "LOADING 3D WEAPON ARMORY"
+	},
+	{
+		at: 62,
+		label: "SYNCING GPS SECTORS"
+	},
+	{
+		at: 88,
+		label: "DEPLOY READY"
+	}
+];
+function LoadingScreen({ onDone }) {
+	const [progress, setProgress] = import_react.useState(0);
+	const [fading, setFading] = import_react.useState(false);
+	import_react.useEffect(() => {
+		const start = performance.now();
+		const durationMs = 1650;
+		let rafId = 0;
+		let doneTimer = null;
+		const tick = (now) => {
+			const t = Math.min(1, (now - start) / durationMs);
+			const eased = 1 - Math.pow(1 - t, 2.4);
+			setProgress(Math.round(eased * 100));
+			if (t < 1) rafId = requestAnimationFrame(tick);
+			else {
+				setFading(true);
+				doneTimer = window.setTimeout(onDone, 320);
+			}
+		};
+		rafId = requestAnimationFrame(tick);
+		return () => {
+			cancelAnimationFrame(rafId);
+			if (doneTimer) window.clearTimeout(doneTimer);
+		};
+	}, [onDone]);
+	const stageLabel = [...STAGES].reverse().find((s) => progress >= s.at)?.label ?? STAGES[0].label;
+	const handleSkip = () => {
+		if (fading) return;
+		setProgress(100);
+		setFading(true);
+		window.setTimeout(onDone, 220);
+	};
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+		onClick: handleSkip,
+		className: `fixed inset-0 z-[90] flex flex-col items-center justify-between bg-[#050814] pt-safe pb-safe px-6 transition-opacity duration-300 select-none ${fading ? "opacity-0 pointer-events-none" : "opacity-100"}`,
+		children: [
+			/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				className: "fixed inset-0 pointer-events-none opacity-25",
+				style: {
+					backgroundImage: "linear-gradient(rgba(34,211,238,0.16) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,0.16) 1px, transparent 1px)",
+					backgroundSize: "36px 36px",
+					maskImage: "radial-gradient(circle at 50% 48%, black 18%, transparent 74%)"
+				}
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "fixed inset-4 pointer-events-none opacity-55",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute top-0 left-0 w-6 h-6 border-t-2 border-l-2 border-cyan-400" }),
+					/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute top-0 right-0 w-6 h-6 border-t-2 border-r-2 border-rose-400" }),
+					/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute bottom-0 left-0 w-6 h-6 border-b-2 border-l-2 border-cyan-400/70" }),
+					/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute bottom-0 right-0 w-6 h-6 border-b-2 border-r-2 border-rose-400/70" })
+				]
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "pt-8 relative z-10 flex items-center gap-2 text-[10px] font-mono-tech tracking-[0.38em] text-cyan-300/80",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { className: "w-2 h-2 rounded-full bg-cyan-400 animate-pulse" }), "INITIALIZING"]
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "relative z-10 flex flex-col items-center gap-7",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "relative w-32 h-32 flex items-center justify-center",
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsxs("svg", {
+							viewBox: "0 0 128 128",
+							className: "absolute inset-0 w-full h-full animate-[spin_5s_linear_infinite]",
+							children: [
+								/* @__PURE__ */ import_jsx_runtime.jsx("circle", {
+									cx: "64",
+									cy: "64",
+									r: "56",
+									fill: "none",
+									stroke: "rgba(34,211,238,0.22)",
+									strokeWidth: "2"
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("circle", {
+									cx: "64",
+									cy: "64",
+									r: "56",
+									fill: "none",
+									stroke: "#22d3ee",
+									strokeWidth: "3",
+									strokeLinecap: "round",
+									strokeDasharray: "72 280"
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("circle", {
+									cx: "64",
+									cy: "64",
+									r: "56",
+									fill: "none",
+									stroke: "#f43f5e",
+									strokeWidth: "3",
+									strokeLinecap: "round",
+									strokeDasharray: "48 304",
+									strokeDashoffset: "-176"
+								})
+							]
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("svg", {
+							viewBox: "0 0 128 128",
+							className: "absolute inset-3 w-[calc(100%-24px)] h-[calc(100%-24px)] animate-[spin_3.2s_linear_infinite_reverse]",
+							children: /* @__PURE__ */ import_jsx_runtime.jsx("circle", {
+								cx: "64",
+								cy: "64",
+								r: "46",
+								fill: "none",
+								stroke: "rgba(248,250,252,0.35)",
+								strokeWidth: "1.5",
+								strokeDasharray: "8 10"
+							})
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("svg", {
+							viewBox: "0 0 64 64",
+							className: "w-12 h-12 drop-shadow-[0_0_16px_rgba(34,211,238,0.85)]",
+							children: [
+								/* @__PURE__ */ import_jsx_runtime.jsx("line", {
+									x1: "32",
+									y1: "4",
+									x2: "32",
+									y2: "14",
+									stroke: "#f8fafc",
+									strokeWidth: "2.5",
+									strokeLinecap: "round"
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("line", {
+									x1: "32",
+									y1: "50",
+									x2: "32",
+									y2: "60",
+									stroke: "#f8fafc",
+									strokeWidth: "2.5",
+									strokeLinecap: "round"
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("line", {
+									x1: "4",
+									y1: "32",
+									x2: "14",
+									y2: "32",
+									stroke: "#f8fafc",
+									strokeWidth: "2.5",
+									strokeLinecap: "round"
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("line", {
+									x1: "50",
+									y1: "32",
+									x2: "60",
+									y2: "32",
+									stroke: "#f8fafc",
+									strokeWidth: "2.5",
+									strokeLinecap: "round"
+								}),
+								/* @__PURE__ */ import_jsx_runtime.jsx("path", {
+									d: "M35 18L24 34h8l-3 12 11-16h-8l3-12Z",
+									fill: "#22d3ee",
+									stroke: "#e0f2fe",
+									strokeWidth: "1.2",
+									strokeLinejoin: "round"
+								})
+							]
+						})
+					]
+				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex flex-col items-center text-center leading-none",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "font-display font-bold text-[38px] sm:text-[46px] tracking-[0.14em] bg-gradient-to-r from-cyan-300 via-white to-rose-400 bg-clip-text text-transparent drop-shadow-[0_0_24px_rgba(34,211,238,0.45)]",
+						children: "NEON STRIKE"
+					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex items-center gap-3 mt-2",
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsx("span", { className: "w-8 h-[1px] bg-cyan-400/60" }),
+							/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+								className: "font-mono-tech font-bold text-[11px] tracking-[0.44em] text-slate-200",
+								children: "GO"
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("span", { className: "w-8 h-[1px] bg-rose-400/60" })
+						]
+					})]
+				})]
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "relative z-10 w-full max-w-xs pb-8 flex flex-col gap-2.5",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex items-center justify-between text-[10px] font-mono-tech tracking-wider",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+							className: "text-slate-300",
+							children: stageLabel
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+							className: "text-cyan-300 font-bold tabular-nums",
+							children: [progress, "%"]
+						})]
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "w-full h-2 rounded-full bg-slate-900 border border-slate-800 overflow-hidden",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+							className: "h-full rounded-full bg-gradient-to-r from-cyan-400 via-sky-300 to-rose-400 transition-[width] duration-75 shadow-[0_0_16px_rgba(34,211,238,0.75)]",
+							style: { width: `${progress}%` }
+						})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "text-center text-[9.5px] font-mono-tech tracking-[0.22em] text-slate-500 pt-0.5",
+						children: "TAP ANYWHERE TO SKIP"
+					})
+				]
+			})
+		]
+	});
+}
 // src/components/OfflineIndicator.tsx
 function OfflineIndicator() {
 	const [isOnline, setIsOnline] = import_react.useState(typeof navigator !== "undefined" ? navigator.onLine : true);
@@ -53975,7 +54213,7 @@ var CROSSHAIR_STYLES = [
 var FIRE_STYLES = [
 	{
 		id: "bullet",
-		label: "Bullet"
+		label: "Normal"
 	},
 	{
 		id: "tactical",
@@ -55068,8 +55306,6 @@ function TacticalMap({ center, arenaRadius, sectors, myLocation, myHeading, myTe
 		})]
 	});
 }
-// src/assets/app-logo.png
-var app_logo_default = "/assets/app-logo-I2pTRYpV.png";
 // src/hooks/usePWAInstall.ts
 function usePWAInstall() {
 	const [deferredPrompt, setDeferredPrompt] = import_react.useState(null);
@@ -55177,24 +55413,35 @@ var DEFAULT_SETTINGS = {
 };
 function BrandLockup() {
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-		className: "flex flex-col items-center select-none gap-1.5",
-		children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-			className: "relative",
-			children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute -inset-2 rounded-[26px] bg-cyan-400/20 blur-xl pointer-events-none" }), /* @__PURE__ */ import_jsx_runtime.jsx("img", {
-				src: app_logo_default,
-				alt: "NEON STRIKE GO Logo",
-				className: "relative w-20 h-20 sm:w-24 sm:h-24 rounded-[22px] border border-cyan-400/45 shadow-[0_8px_32px_rgba(34,211,238,0.35)] object-cover"
-			})]
-		}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-			className: "flex flex-col items-center leading-none",
-			children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-				className: "font-display font-bold text-3xl sm:text-4xl tracking-[0.14em] bg-gradient-to-r from-cyan-300 via-white to-rose-400 bg-clip-text text-transparent drop-shadow-[0_0_18px_rgba(34,211,238,0.45)]",
+		className: "flex flex-col items-center select-none pt-1",
+		children: [
+			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "flex items-center gap-2.5",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsx("span", { className: "w-6 h-[2px] bg-gradient-to-r from-transparent to-cyan-400" }),
+					/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						className: "font-mono-tech text-[10px] font-bold tracking-[0.38em] text-cyan-300/90",
+						children: "AR TACTICAL"
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("span", { className: "w-6 h-[2px] bg-gradient-to-l from-transparent to-rose-400" })
+				]
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx("h1", {
+				className: "font-display font-bold text-[38px] sm:text-[44px] leading-none tracking-[0.14em] mt-1 bg-gradient-to-r from-cyan-300 via-white to-rose-400 bg-clip-text text-transparent drop-shadow-[0_0_24px_rgba(34,211,238,0.45)]",
 				children: "NEON STRIKE"
-			}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-				className: "font-mono-tech font-bold text-[10px] sm:text-[11px] tracking-[0.42em] text-cyan-300/90 mt-1",
-				children: "GO · AR LASER TAG"
-			})]
-		})]
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "flex items-center gap-2 mt-1.5",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsx("span", { className: "w-10 h-[1px] bg-slate-700" }),
+					/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						className: "font-mono-tech font-bold text-[10px] tracking-[0.44em] text-slate-200",
+						children: "GO"
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("span", { className: "w-10 h-[1px] bg-slate-700" })
+				]
+			})
+		]
 	});
 }
 function TitleLobby({ screen, room, youId, nickname, preferredTeam, activeWeapon, careerStats, errorMsg, connected, onNicknameChange, onPreferredTeamChange, onSelectWeapon, onOpenSettings, onCreateRoom, onJoinRoom, onQuickSolo, onUpdateSettings, onSwitchTeam, onStartMatch, onLeaveRoom, onClearError }) {
@@ -55394,6 +55641,15 @@ function TitleLobby({ screen, room, youId, nickname, preferredTeam, activeWeapon
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 		className: "fixed inset-0 z-20 flex flex-col justify-between pt-safe pb-safe px-5 pointer-events-none",
 		children: [
+			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "fixed inset-3 pointer-events-none opacity-45",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute top-0 left-0 w-5 h-5 border-t-2 border-l-2 border-cyan-400/70" }),
+					/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute top-0 right-0 w-5 h-5 border-t-2 border-r-2 border-rose-400/70" }),
+					/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute bottom-0 left-0 w-5 h-5 border-b-2 border-l-2 border-cyan-400/50" }),
+					/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute bottom-0 right-0 w-5 h-5 border-b-2 border-r-2 border-rose-400/50" })
+				]
+			}),
 			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "pt-3 sm:pt-7 flex flex-col items-center relative gap-2",
 				children: [
@@ -56727,6 +56983,8 @@ function App() {
 	const toastSeqRef = import_react.useRef(1);
 	const lastCountdownNumRef = import_react.useRef(null);
 	const autoCollectIdRef = import_react.useRef(null);
+	const [showBootLoading, setShowBootLoading] = import_react.useState(true);
+	const handleBootDone = import_react.useCallback(() => setShowBootLoading(false), []);
 	const [nickname, setNickname] = import_react.useState(() => {
 		try {
 			return localStorage.getItem("nsg_name") || `Striker${Math.floor(10 + Math.random() * 89)}`;
@@ -57836,6 +58094,7 @@ function App() {
 				respawnLeftSec,
 				onSelectWeapon: (w) => {
 					if ((ownedWeapons.includes(w) || settings.unlockAllPractice) && w !== activeWeapon) {
+						vibrate(12);
 						setActiveWeapon(w);
 						setReloading(false);
 						setIsAds(false);
@@ -57923,7 +58182,8 @@ function App() {
 				},
 				onClose: () => setShowHudEditor(false)
 			}),
-			/* @__PURE__ */ import_jsx_runtime.jsx(OfflineIndicator, {})
+			/* @__PURE__ */ import_jsx_runtime.jsx(OfflineIndicator, {}),
+			showBootLoading && /* @__PURE__ */ import_jsx_runtime.jsx(LoadingScreen, { onDone: handleBootDone })
 		]
 	});
 }

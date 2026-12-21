@@ -11,7 +11,6 @@ import {
   RotateCw,
   ShieldAlert,
   Sliders,
-  Sparkles,
   Volume2,
   VolumeX,
   Wind,
@@ -282,18 +281,24 @@ function ScopeOverlay({ weaponId, color, isLocked, isCrit }: { weaponId: WeaponI
   );
 }
 
-/** Stylized bullet icon for Fire Button Design & Ammo indicator */
-function BulletIcon({ className = 'w-7 h-7', color = '#ffffff' }: { className?: string; color?: string }) {
+/** Classic crisp mobile FPS normal fire emblem (single tilted rifle bullet + subtle muzzle arcs) */
+function NormalFireIcon({ className, color = '#ffffff' }: { className?: string; color?: string }) {
   return (
-    <svg viewBox="0 0 32 32" className={className} fill="none">
-      <path
-        d="M11 26V13C11 8.5 13.5 5 16 3.5C18.5 5 21 8.5 21 13V26H11Z"
-        fill={color}
-        stroke="rgba(5,8,20,0.65)"
-        strokeWidth="1.4"
-      />
-      <rect x="11" y="21" width="10" height="2.4" fill="rgba(5,8,20,0.45)" />
-      <rect x="9.5" y="25.5" width="13" height="2.6" rx="1" fill={color} stroke="rgba(5,8,20,0.65)" strokeWidth="1.2" />
+    <svg viewBox="0 0 64 64" className={className} fill="none" aria-hidden="true">
+      {/* Subtle muzzle velocity arcs */}
+      <path d="M12 46L20 38" stroke={color} strokeWidth="2.8" strokeLinecap="round" opacity="0.55" />
+      <path d="M18 52L25 45" stroke={color} strokeWidth="2.8" strokeLinecap="round" opacity="0.35" />
+      {/* Bold clean angled rifle cartridge */}
+      <g transform="rotate(45 34 30)">
+        <path
+          d="M34 9C30 14 27 20 27 27V42H41V27C41 20 38 14 34 9Z"
+          fill={color}
+        />
+        <rect x="27" y="44" width="14" height="5" rx="1.5" fill={color} opacity="0.88" />
+        <rect x="25.5" y="50" width="17" height="3.5" rx="1.2" fill={color} opacity="0.72" />
+        {/* Crisp tip highlight */}
+        <path d="M31.5 26C31.5 21.5 32.6 17.5 34 14.5" stroke="#050814" strokeWidth="2" strokeLinecap="round" opacity="0.28" />
+      </g>
     </svg>
   );
 }
@@ -310,18 +315,15 @@ function FireButtonVisual({
   if (style === 'trigger') {
     return (
       <div
-        className="w-[104px] h-[64px] rounded-2xl flex items-center justify-center gap-1.5 border-2 font-display font-bold text-sm tracking-widest text-slate-950"
+        className="w-[106px] h-[64px] rounded-2xl flex items-center justify-center gap-1.5 border-2 font-display font-bold text-sm tracking-widest text-slate-950"
         style={{
-          background: `linear-gradient(135deg, #ffffff 0%, ${color} 68%, #0f172a 140%)`,
-          borderColor: 'rgba(255,255,255,0.88)',
-          boxShadow: `0 0 24px ${color}77`,
+          background: `linear-gradient(135deg, #ffffff 0%, ${color} 72%, #0f172a 145%)`,
+          borderColor: 'rgba(255,255,255,0.9)',
+          boxShadow: `0 0 22px ${color}66`,
         }}
       >
-        <BulletIcon className="w-6 h-6 -rotate-45" color="#050814" />
-        <div className="flex flex-col leading-none">
-          <span>FIRE</span>
-          <span className="text-[8px] font-mono-tech opacity-75">{automatic ? 'AUTO' : 'SEMI'}</span>
-        </div>
+        <NormalFireIcon className="w-7 h-7" color="#050814" />
+        <span>FIRE</span>
       </div>
     );
   }
@@ -329,16 +331,13 @@ function FireButtonVisual({
   if (style === 'tactical') {
     return (
       <div
-        className="w-[86px] h-[86px] rounded-full bg-slate-950/78 flex flex-col items-center justify-center border-[3px] relative"
+        className="w-[86px] h-[86px] rounded-full bg-slate-950/72 flex items-center justify-center border-[2.5px] relative backdrop-blur-sm"
         style={{
           borderColor: color,
-          boxShadow: `0 0 22px ${color}66, inset 0 0 18px ${color}33`,
+          boxShadow: `0 0 20px ${color}55, inset 0 0 18px ${color}24`,
         }}
       >
-        <Crosshair className="w-7 h-7" style={{ color }} />
-        <span className="text-[9px] font-display font-bold tracking-widest text-white mt-0.5">
-          {automatic ? 'AUTO' : 'FIRE'}
-        </span>
+        <Crosshair className="w-10 h-10" style={{ color }} />
       </div>
     );
   }
@@ -346,36 +345,33 @@ function FireButtonVisual({
   if (style === 'core') {
     return (
       <div
-        className="w-[86px] h-[86px] rounded-full font-display font-bold text-xs tracking-widest text-slate-950 flex flex-col items-center justify-center"
+        className="w-[86px] h-[86px] rounded-full flex items-center justify-center relative"
         style={{
-          background: `radial-gradient(circle at 35% 30%, #ffffff 0%, ${color} 55%, #0e172a 140%)`,
-          boxShadow: `0 0 28px ${color}88, inset 0 0 12px rgba(255,255,255,0.45)`,
-          border: '3px solid rgba(255,255,255,0.82)',
+          background: `radial-gradient(circle at 35% 30%, #ffffff 0%, ${color} 58%, #0e172a 145%)`,
+          boxShadow: `0 0 26px ${color}77, inset 0 0 12px rgba(255,255,255,0.48)`,
+          border: '3px solid rgba(255,255,255,0.88)',
         }}
       >
-        <Sparkles className="w-5 h-5 mb-0.5" />
-        FIRE
+        <NormalFireIcon className="w-11 h-11 drop-shadow-sm" color="#050814" />
       </div>
     );
   }
 
-  // Default: 'bullet' design
+  // Default: clean normal mobile FPS fire button (bold white ring + crisp white bullet icon)
   return (
     <div
-      className="w-[88px] h-[88px] rounded-full bg-slate-950/82 flex flex-col items-center justify-center border-[3px] relative"
+      className="w-[88px] h-[88px] rounded-full bg-slate-950/58 backdrop-blur-sm flex items-center justify-center border-[3px] border-white/92 relative"
       style={{
-        borderColor: '#f8fafc',
-        boxShadow: `0 0 26px ${color}88, inset 0 0 16px ${color}44`,
+        boxShadow: `0 6px 24px rgba(0,0,0,0.45), 0 0 18px ${color}55, inset 0 0 16px rgba(255,255,255,0.12)`,
       }}
     >
-      <div
-        className="absolute inset-1.5 rounded-full border border-dashed opacity-75"
-        style={{ borderColor: color }}
-      />
-      <BulletIcon className="w-8 h-8 -rotate-45" color={color} />
-      <span className="text-[8.5px] font-mono-tech font-bold tracking-widest text-white -mt-1">
-        {automatic ? 'AUTO' : 'SEMI'}
-      </span>
+      <NormalFireIcon className="w-12 h-12 drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]" color="#ffffff" />
+      {automatic && (
+        <span
+          className="absolute bottom-2.5 w-5 h-1 rounded-full"
+          style={{ backgroundColor: color, boxShadow: `0 0 8px ${color}` }}
+        />
+      )}
     </div>
   );
 }

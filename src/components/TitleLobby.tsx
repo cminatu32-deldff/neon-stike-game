@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { BookOpen, Check, Copy, LogOut, Play, Shield, Sliders, Trophy, Users, X, Zap } from 'lucide-react';
 import type { RoomSettings, RoomSnapshot, TeamId, WeaponId } from '../types/game';
 import { WEAPON_ORDER, WEAPONS } from '../types/game';
-import appLogo from '../assets/app-logo.png';
 import { PWAInstallButton } from './PWAInstallButton';
 
 export interface CareerStats {
@@ -45,22 +44,23 @@ const DEFAULT_SETTINGS: RoomSettings = {
 
 function BrandLockup() {
   return (
-    <div className="flex flex-col items-center select-none gap-1.5">
-      <div className="relative">
-        <div className="absolute -inset-2 rounded-[26px] bg-cyan-400/20 blur-xl pointer-events-none" />
-        <img
-          src={appLogo}
-          alt="NEON STRIKE GO Logo"
-          className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-[22px] border border-cyan-400/45 shadow-[0_8px_32px_rgba(34,211,238,0.35)] object-cover"
-        />
+    <div className="flex flex-col items-center select-none pt-1">
+      <div className="flex items-center gap-2.5">
+        <span className="w-6 h-[2px] bg-gradient-to-r from-transparent to-cyan-400" />
+        <span className="font-mono-tech text-[10px] font-bold tracking-[0.38em] text-cyan-300/90">
+          AR TACTICAL
+        </span>
+        <span className="w-6 h-[2px] bg-gradient-to-l from-transparent to-rose-400" />
       </div>
-      <div className="flex flex-col items-center leading-none">
-        <span className="font-display font-bold text-3xl sm:text-4xl tracking-[0.14em] bg-gradient-to-r from-cyan-300 via-white to-rose-400 bg-clip-text text-transparent drop-shadow-[0_0_18px_rgba(34,211,238,0.45)]">
-          NEON STRIKE
+      <h1 className="font-display font-bold text-[38px] sm:text-[44px] leading-none tracking-[0.14em] mt-1 bg-gradient-to-r from-cyan-300 via-white to-rose-400 bg-clip-text text-transparent drop-shadow-[0_0_24px_rgba(34,211,238,0.45)]">
+        NEON STRIKE
+      </h1>
+      <div className="flex items-center gap-2 mt-1.5">
+        <span className="w-10 h-[1px] bg-slate-700" />
+        <span className="font-mono-tech font-bold text-[10px] tracking-[0.44em] text-slate-200">
+          GO
         </span>
-        <span className="font-mono-tech font-bold text-[10px] sm:text-[11px] tracking-[0.42em] text-cyan-300/90 mt-1">
-          GO · AR LASER TAG
-        </span>
+        <span className="w-10 h-[1px] bg-slate-700" />
       </div>
     </div>
   );
@@ -319,6 +319,14 @@ export function TitleLobby({
   // Title Screen over live 3D rotating weapon showcase
   return (
     <div className="fixed inset-0 z-20 flex flex-col justify-between pt-safe pb-safe px-5 pointer-events-none">
+      {/* Subtle tactical corner viewfinder brackets */}
+      <div className="fixed inset-3 pointer-events-none opacity-45">
+        <div className="absolute top-0 left-0 w-5 h-5 border-t-2 border-l-2 border-cyan-400/70" />
+        <div className="absolute top-0 right-0 w-5 h-5 border-t-2 border-r-2 border-rose-400/70" />
+        <div className="absolute bottom-0 left-0 w-5 h-5 border-b-2 border-l-2 border-cyan-400/50" />
+        <div className="absolute bottom-0 right-0 w-5 h-5 border-b-2 border-r-2 border-rose-400/50" />
+      </div>
+
       {/* Top title lockup + quick action buttons */}
       <div className="pt-3 sm:pt-7 flex flex-col items-center relative gap-2">
         <button

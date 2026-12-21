@@ -26,7 +26,7 @@ const CROSSHAIR_STYLES: Array<{ id: CrosshairStyle; label: string }> = [
 ];
 
 const FIRE_STYLES: Array<{ id: FireButtonStyle; label: string }> = [
-  { id: 'bullet', label: 'Bullet' },
+  { id: 'bullet', label: 'Normal' },
   { id: 'tactical', label: 'Tactical' },
   { id: 'trigger', label: 'Trigger' },
   { id: 'core', label: 'Orb' },

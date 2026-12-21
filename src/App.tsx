@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ARViewport, type ARViewportHandle } from './components/ARViewport';
 import { CombatHUD } from './components/CombatHUD';
 import { HudEditor } from './components/HudEditor';
+import { LoadingScreen } from './components/LoadingScreen';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PostMatch } from './components/PostMatch';
 import { SettingsDrawer } from './components/SettingsDrawer';
@@ -96,6 +97,8 @@ export default function App() {
   const toastSeqRef = useRef(1);
   const lastCountdownNumRef = useRef<number | null>(null);
   const autoCollectIdRef = useRef<string | null>(null);
+  const [showBootLoading, setShowBootLoading] = useState(true);
+  const handleBootDone = useCallback(() => setShowBootLoading(false), []);
 
   // Saved operator preferences
   const [nickname, setNickname] = useState<string>(() => {
@@ -1229,6 +1232,7 @@ export default function App() {
           respawnLeftSec={respawnLeftSec}
           onSelectWeapon={(w) => {
             if ((ownedWeapons.includes(w) || settings.unlockAllPractice) && w !== activeWeapon) {
+              vibrate(12);
               setActiveWeapon(w);
               setReloading(false);
               setIsAds(false);
@@ -1322,6 +1326,7 @@ export default function App() {
       )}
 
       <OfflineIndicator />
+      {showBootLoading && <LoadingScreen onDone={handleBootDone} />}
     </div>
   );
 }
