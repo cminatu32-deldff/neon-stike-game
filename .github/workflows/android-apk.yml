@@ -127,6 +127,7 @@ jobs:
       - name: Sync game into native Android app
         run: |
           npx cap sync android
+          rm -rf android/app/src/main/assets/public/assets/aistudio
           echo "sdk.dir=$ANDROID_HOME" > android/local.properties
           echo "Wrote android/local.properties -> sdk.dir=$ANDROID_HOME"
 
@@ -147,6 +148,7 @@ jobs:
           test -s "$APK_SRC"
           cp "$APK_SRC" NEON-STRIKE-GO.apk
           ls -lh NEON-STRIKE-GO.apk
+          SHA="$(sha256sum NEON-STRIKE-GO.apk | awk '{print $1}')"
           {
             echo "## NEON STRIKE GO — Android APK Ready"
             echo ""
@@ -154,6 +156,7 @@ jobs:
             echo ""
             echo "- **App ID:** \`com.neonstrikego.app\`"
             echo "- **APK Size:** \`$(du -h NEON-STRIKE-GO.apk | cut -f1)\`"
+            echo "- **SHA256:** \`$SHA\`"
             echo "- **Permissions:** Camera (AR), GPS Location, Vibration, Audio, Internet"
           } >> "$GITHUB_STEP_SUMMARY"
 

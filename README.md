@@ -1,57 +1,42 @@
 # NEON STRIKE GO
 
-Mobile-first AR Laser Tag & GPS Loot-Hunt party web app with 3D procedural weapons, named arena sectors, live GPS + compass PvP tracking, custom scopes, and a drag-and-drop HUD layout editor.
+Mobile-first AR Laser Tag & GPS Loot-Hunt game packaged as a native **Android APK** (`com.neonstrikego.app`) with 6 realistic 3D procedural weapons, 5 named arena sectors, live GPS + compass PvP tracking, custom scopes, a full offline solo engine, and a drag-and-drop HUD layout editor.
 
-## Easy Download & Install
+## Download & Install Android APK
 
-### Option 1: Install the Native Android App (`.apk`)
-1. Go to the **Actions** tab in this repository and open the latest **Build Android APK App** run.
-2. Download **`NEON-STRIKE-GO-Android-APK`** and unzip **`NEON-STRIKE-GO.apk`** onto your Android phone.
-3. Tap the APK to install (allow **Install unknown apps** if prompted), grant **Camera** and **Location** permissions on first launch, and play full-screen right from your home screen with your custom **NEON STRIKE GO** app icon!
+1. Open the **Actions** tab in this repository.
+2. Click the latest **Build Android APK App** run.
+3. Under **Artifacts**, download **`NEON-STRIKE-GO-Android-APK`**, extract **`NEON-STRIKE-GO.apk`** onto your Android phone, and tap it to install.
+4. Allow **Install unknown apps** if prompted, then grant **Camera** and **Location** permissions on first launch.
+
 *(Push a tag like `v1.0.0` to also attach `NEON-STRIKE-GO.apk` directly on the **Releases** page.)*
 
-### Option 2: Install on iPhone / Any Phone (Home Screen App)
-1. Open the app URL in **Safari** (iPhone) or **Chrome** (Android).
-2. Tap **Install App** (or **Share → Add to Home Screen** on iOS).
-3. Launch **NeonStrike** full-screen offline or online right from your home screen.
+## GitHub Workflow
+- **Build Android APK App** (`.github/workflows/android-apk.yml`): Builds the entire game with Bun, syncs it into the native Capacitor Android project (`android/`), configures Android SDK 35 + Java 21, compiles **`NEON-STRIKE-GO.apk`**, and uploads it automatically on every push to `main`/`master` and every `v*` tag.
 
-### Option 3: Download Game Bundles from GitHub Actions
-1. Open the latest **CI Build & Full Game Packages** run under **Actions**.
-2. Download **`neon-strike-go-full-game.zip`** (complete game + multiplayer server + `HOW-TO-RUN.txt`) or **`neon-strike-go-web-html.zip`** (built game bundle).
-
-## GitHub Workflows
-- **Build Android APK App** (`.github/workflows/android-apk.yml`): Installs Java 21 + Android SDK 35, builds the complete game, syncs Capacitor Android, compiles the installable **`NEON-STRIKE-GO.apk`**, and uploads it (plus attaches it to GitHub Releases on `v*` tags).
-- **CI Build & Full Game Packages** (`.github/workflows/ci.yml`): Installs with **Bun** (with npm fallback), typechecks, builds all HTML/JS/CSS/PWA files, verifies `index.html` and manifest/service worker outputs, smoke-tests `/api/health` and served HTML, and uploads both `neon-strike-go-web-html.zip` and `neon-strike-go-full-game.zip`.
-- **Deploy Game HTML to GitHub Pages** (`.github/workflows/pages.yml`): Builds with the right GitHub Pages base path (`VITE_BASE_PATH`), creates `404.html` + `.nojekyll`, and publishes the playable game HTML directly to GitHub Pages.
-- **Release Download Package** (`.github/workflows/release.yml`): Runs on `v*` tags or manual **Run workflow** — verifies and attaches both Web HTML and Full Game zips to a GitHub Release.
-- **Full Application CI** (`.github/workflows/neon-strike.yml`): Verifies every core HTML, PWA, AR, HUD, and 3D source file, smoke-tests the server, and uploads the full production build.
-
-## Run Locally
-
-This repository uses **Bun** (`bun.lock`), and also works with **npm** / **Node.js 22+**.
+## Build the Android App Locally
 
 ```bash
 bun install
-bun run dev
-```
-
-*(Or with npm: `npm install && npm run dev`.)*
-
-Open `http://localhost:3000` (use HTTPS or a tunnel when testing rear camera + GPS/compass on real phones).
-
-## Production Build
-
-```bash
 bun run lint
 bun run build
+npx cap sync android
+cd android && ./gradlew assembleDebug
+```
+
+The installable APK is generated at `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+## Run Multiplayer Server (Optional)
+
+Solo mode runs completely offline inside the APK. To host live multiplayer rooms on a local or cloud server:
+
+```bash
+bun install
 NODE_ENV=production bun run server.ts
 ```
 
-*(Or with npm on Node.js 22.18+: `npm run lint && npm run build && NODE_ENV=production npm start`.)*
-
 ## Key Features
-- **Live Phone GPS & Compass PvP** — Walk and turn physically to move across devices, lock onto real opponents by GPS bearing, and trade hits directly (virtual Move Stick remains optional in Settings for desk testing).
-- **5 Named Arena Sectors** — Core Hub, North Plaza, East Overpass, South Dock, and West Tower, each populated automatically with distinct guns, medkits, shields, ammo, and power-ups.
-- **Starting Drop Map** — Pick your starting drop point on the tactical map and deploy with the **MX-9 Tactical Pistol**.
-- **6 Realistic 3D Procedural Weapons** — MX-9 Pistol, Viper-45 SMG, Breacher-12 Shotgun, MK-18 Carbine, Lancer-88 Rail Sniper, and Hydra-6 Rotary Cannon with shell ejection and 3D glowing bullet tracers.
-- **Per-Weapon ADS Scopes & Full HUD Editor** — 8X telescopic sniper lens, holographic rifle sights, 4 selectable Fire button designs, dedicated Reload button with progress ring, drag-and-drop button positioning, presets (`Classic`, `4-Finger`, `Lefty`, `Minimal`), and custom sensitivity controls.
+- **Native Android App Packaging** — Portrait-locked Capacitor 7 app (`com.neonstrikego.app`) with keep-screen-on, dark obsidian splash screen, custom shield app icon across all Android densities, and full camera/GPS/haptics/audio permissions.
+- **Standalone Offline Solo Engine** — All 5 named arena sectors, drop-point selection, 6 3D guns, medkits, shields, ammo, power-ups, Golden Airdrops, EMP shockwaves, simulator drones, respawns, and career stats work with zero server needed.
+- **Live Phone GPS & Compass PvP** — Walk and turn physically to move across devices, lock onto real opponents by GPS bearing, and trade hits directly (virtual Move Stick remains optional in Settings).
+- **Per-Weapon ADS Scopes & Full HUD Editor** — 8X telescopic sniper lens, holographic rifle sights, classic normal FPS Fire button logo (plus 3 alternate styles), dedicated Reload button with progress ring, drag-and-drop button layout editor, and custom sensitivity controls.
