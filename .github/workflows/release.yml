@@ -18,6 +18,7 @@ jobs:
   release:
     name: Build & Publish GitHub Release
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
@@ -27,16 +28,27 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
 
       - name: Install dependencies
-        run: npm ci || npm install
+        run: |
+          if [ -f bun.lock ] || [ -f bun.lockb ]; then
+            bun install --frozen-lockfile || bun install
+          elif [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
 
       - name: Typecheck
-        run: npm run lint
+        run: bun run lint
 
       - name: Build production app
-        run: npm run build
+        run: bun run build
 
       - name: Determine release tag
         id: tag
@@ -48,15 +60,26 @@ jobs:
           fi
 
       - name: Create ready-to-run download archive
+        id: pack
         run: |
           TAG="${{ steps.tag.outputs.name }}"
           PKG="neon-strike-go-${TAG}"
-          mkdir -p "$PKG"
-          cp -r dist package.json server.ts README.md "$PKG/"
+          rm -rf "$PKG" "${PKG}.zip"
+          mkdir -p "$PKG/src/types"
+          cp -r dist "$PKG/"
+          cp server.ts package.json README.md "$PKG/"
+          cp src/types/game.ts "$PKG/src/types/"
+          if [ -f bun.lock ]; then cp bun.lock "$PKG/"; fi
           if [ -f package-lock.json ]; then cp package-lock.json "$PKG/"; fi
           zip -r "${PKG}.zip" "$PKG"
           echo "zip=${PKG}.zip" >> "$GITHUB_OUTPUT"
-        id: pack
+
+      - name: Upload release zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: neon-strike-go-release
+          path: ${{ steps.pack.outputs.zip }}
+          retention-days: 30
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2

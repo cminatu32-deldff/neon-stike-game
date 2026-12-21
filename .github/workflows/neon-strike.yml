@@ -38,7 +38,7 @@ jobs:
           bun-version: latest
 
       - name: Install all dependencies
-        run: bun install --frozen-lockfile
+        run: bun install --frozen-lockfile || bun install
 
       - name: TypeScript verification
         run: bun run lint
@@ -49,6 +49,9 @@ jobs:
       - name: Verify essential application files
         run: |
           test -f dist/index.html
+          test -f dist/icon.svg
+          test -f dist/pwa-192x192.png
+          test -f dist/pwa-512x512.png
           test -f server.ts
           test -f src/App.tsx
           test -f src/components/ARViewport.tsx

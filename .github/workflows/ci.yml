@@ -10,10 +10,15 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Typecheck & Build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
@@ -23,22 +28,67 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
 
       - name: Install dependencies
-        run: npm ci || npm install
+        run: |
+          if [ -f bun.lock ] || [ -f bun.lockb ]; then
+            bun install --frozen-lockfile || bun install
+          elif [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
 
       - name: Typecheck
-        run: npm run lint
+        run: bun run lint
 
       - name: Build production bundle
-        run: npm run build
+        run: bun run build
+
+      - name: Verify build & PWA output
+        run: |
+          test -f dist/index.html
+          test -f dist/icon.svg
+          test -f dist/pwa-192x192.png
+          test -f dist/pwa-512x512.png
+          test -f dist/apple-touch-icon.png
+          test -f server.ts
+          echo "Build and PWA assets verified."
+
+      - name: Smoke-test production server
+        run: |
+          NODE_ENV=production PORT=3000 bun run server.ts > server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3000/api/health; then
+              echo ""
+              echo "Production server healthy."
+              exit 0
+            fi
+            sleep 1
+          done
+
+          echo "Server failed health check:"
+          cat server.log
+          exit 1
 
       - name: Package downloadable web build
         run: |
-          mkdir -p release-bundle
-          cp -r dist package.json package-lock.json server.ts src/types release-bundle/ 2>/dev/null || cp -r dist package.json server.ts release-bundle/
-          cd release-bundle && zip -r ../neon-strike-go-build.zip .
+          rm -rf release-bundle neon-strike-go-build.zip
+          mkdir -p release-bundle/src/types
+          cp -r dist release-bundle/
+          cp server.ts package.json README.md release-bundle/
+          cp src/types/game.ts release-bundle/src/types/
+          if [ -f bun.lock ]; then cp bun.lock release-bundle/; fi
+          if [ -f package-lock.json ]; then cp package-lock.json release-bundle/; fi
+          (cd release-bundle && zip -r ../neon-strike-go-build.zip .)
 
       - name: Upload downloadable artifact
         uses: actions/upload-artifact@v4

@@ -12,24 +12,36 @@ Mobile-first AR Laser Tag & GPS Loot-Hunt party web app with 3D procedural weapo
 ### Option 2: Download from GitHub Actions
 1. Go to the **Actions** tab in this repository.
 2. Open the latest **CI Build & Artifact** run and download `neon-strike-go-build.zip`.
-3. Or open **Releases** after pushing a tag like `v1.0.0` (or clicking **Run workflow** on **Release Download Package**) to grab the packaged zip in one click.
+3. Or open **Releases** after pushing a tag like `v1.0.0` (or clicking **Run workflow** on **Release Download Package**) to grab `neon-strike-go-v1.0.0.zip` in one click.
+4. Unzip the download, install dependencies (`bun install` or `npm install`), and start the server (`bun run server.ts` or `NODE_ENV=production npm start`).
+
+## GitHub Workflows
+- **CI Build & Artifact** (`.github/workflows/ci.yml`): Runs on every push/PR to `main`/`master` — installs with **Bun** (falling back to npm if needed), typechecks (`tsc --noEmit`), builds Vite + PWA assets, smoke-tests `/api/health`, and uploads `neon-strike-go-build.zip`.
+- **Release Download Package** (`.github/workflows/release.yml`): Runs on `v*` tags or manual **Run workflow** — builds, packages `neon-strike-go-<tag>.zip`, uploads an artifact, and publishes a GitHub Release.
+- **Full Application CI** (`.github/workflows/neon-strike.yml`): Verifies all core AR/HUD/3D source files, checks PWA icons, smoke-tests `/api/health`, and uploads the production bundle.
 
 ## Run Locally
 
+This repository uses **Bun** (`bun.lock`), and also works with **npm** / **Node.js 22+**.
+
 ```bash
-npm install
-npm run dev
+bun install
+bun run dev
 ```
+
+*(Or with npm: `npm install && npm run dev`.)*
 
 Open `http://localhost:3000` (use HTTPS or a tunnel when testing rear camera + GPS/compass on real phones).
 
 ## Production Build
 
 ```bash
-npm run lint
-npm run build
-npm start
+bun run lint
+bun run build
+NODE_ENV=production bun run server.ts
 ```
+
+*(Or with npm on Node.js 22.18+: `npm run lint && npm run build && NODE_ENV=production npm start`.)*
 
 ## Key Features
 - **Live Phone GPS & Compass PvP** — Walk and turn physically to move across devices, lock onto real opponents by GPS bearing, and trade hits directly (virtual Move Stick remains optional in Settings for desk testing).
