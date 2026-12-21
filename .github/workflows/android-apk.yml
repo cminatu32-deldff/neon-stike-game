@@ -40,13 +40,63 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK 35 components
+      - name: Configure Android SDK 35 (bulletproof pre-installed SDK setup)
         run: |
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          set -e
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          mkdir -p "$SDK_ROOT"
+          echo "Using Android SDK at: $SDK_ROOT"
+
+          # Locate existing sdkmanager or install Google cmdline-tools if absent
+          SDKMANAGER=""
+          if [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          else
+            FOUND="$(find "$SDK_ROOT/cmdline-tools" -maxdepth 3 -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1 || true)"
+            if [ -n "$FOUND" ] && [ -x "$FOUND" ]; then
+              SDKMANAGER="$FOUND"
+            fi
+          fi
+
+          if [ -z "$SDKMANAGER" ]; then
+            echo "Installing Android command-line tools..."
+            mkdir -p "$SDK_ROOT/cmdline-tools"
+            curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdline-tools.zip
+            rm -rf /tmp/cmdline-unzip "$SDK_ROOT/cmdline-tools/latest"
+            mkdir -p /tmp/cmdline-unzip
+            unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-unzip
+            mv /tmp/cmdline-unzip/cmdline-tools "$SDK_ROOT/cmdline-tools/latest"
+            rm -rf /tmp/cmdline-tools.zip /tmp/cmdline-unzip
+            chmod +x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          fi
+
+          echo "Using sdkmanager: $SDKMANAGER"
+
+          # Accept all licenses safely without SIGPIPE failing bash
+          set +e
+          set +o pipefail
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1
+          set -o pipefail
+          set -e
+
+          # Ensure required Android 35 SDK components are installed
+          NEEDED=()
+          [ -d "$SDK_ROOT/platform-tools" ] || NEEDED+=("platform-tools")
+          [ -d "$SDK_ROOT/platforms/android-35" ] || NEEDED+=("platforms;android-35")
+          [ -d "$SDK_ROOT/build-tools/35.0.0" ] || NEEDED+=("build-tools;35.0.0")
+
+          if [ "${#NEEDED[@]}" -gt 0 ]; then
+            echo "Installing missing SDK packages: ${NEEDED[*]}"
+            "$SDKMANAGER" --sdk_root="$SDK_ROOT" "${NEEDED[@]}"
+          else
+            echo "All required Android 35 SDK packages already installed."
+          fi
+
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
 
       - name: Cache Gradle packages
         uses: actions/cache@v4
@@ -75,13 +125,21 @@ jobs:
         run: bun run build
 
       - name: Sync game into native Android app
-        run: npx cap sync android
+        run: |
+          npx cap sync android
+          echo "sdk.dir=$ANDROID_HOME" > android/local.properties
+          echo "Wrote android/local.properties -> sdk.dir=$ANDROID_HOME"
 
-      - name: Build installable Android APK
+      - name: Verify Android SDK & Gradle wrapper
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ls -ld "$ANDROID_HOME/platforms/android-35" "$ANDROID_HOME/build-tools/35.0.0"
+          cat local.properties
+
+      - name: Build installable Android APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Package NEON-STRIKE-GO.apk
         run: |
